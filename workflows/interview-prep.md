@@ -1,6 +1,6 @@
 # Workflow: company research and interview prep
 
-Set depth with `application.interview_prep.depth`: brief is about 1 page, standard about 2, deep about 4. Write the brief to `<data>/materials/<company>-<role>/interview-prep.md`.
+Set depth with `application.interview_prep.depth`: brief is about 1 page, standard about 2, deep about 4. Start the brief with `jsa prep scaffold <tracker id>`: it writes `<data>/reports/prep/<company>-<role>.md` with the role, the posting, the matching verified facts, the pay band and any cached pay range filled in, and a "To research" line for everything left. Fill each one, then delete the marker. It never overwrites a brief you have filled in (`--force` does).
 
 ## Research (cite sources)
 - **The company in one sentence,** in plain words the user can say out loud.
@@ -22,10 +22,20 @@ Set depth with `application.interview_prep.depth`: brief is about 1 page, standa
 4. **Smart questions to ask them.** 4–6, specific to the company's current story.
 5. **Compensation.**
    - The profile's floor and target, adjusted for the job's location if there's an override.
+   - The market range for the role and place, with sources (see "Pay questions" below).
    - A suggested range to give if asked.
    - Whether to defer ("I'd like to learn more about the role first").
 6. **Extras the profile asks for,** such as a cost-of-living comparison or commute time.
 7. **Reminders:** never mention `private_topics`, and keep it short and concrete.
+
+## Interview times
+Offer times only from `user.availability.windows`: `jsa slots [--days 5] [--count 3] [--length 30]` prints the next free ones (business days, at least `--notice-hours` from now, spread across days). Draft the reply with those times; the user sends it. Never read or write a calendar. With no windows set, draft a reply asking for their times.
+
+## Pay questions
+Before answering any pay question, run `jsa salary get --title "<role>" --location "<place>"`. If nothing is cached or it is stale (over 90 days), web search for the range, use two or more sources, and save it with `jsa salary set --title ... --location ... --low <n> --high <n> --source <url> --source <url>`. The answer to give is the `answer` it prints: an approved standard answer about pay, else the profile's target, never below the floor. The range goes in the report and the prep brief, not in the form.
+
+## Offers
+Record each offer with `jsa offers add --company ... --role ... --base <n> [--bonus <n or 10%>] [--equity ...] [--benefits ...] [--location ...] [--arrangement remote|hybrid|onsite] [--commute <minutes>] [--start YYYY-MM-DD] [--deadline YYYY-MM-DD] [--notes ...]`; adding the same company and role again updates it. `jsa offers compare` shows them side by side, soonest deadline first, against the pay floor and target, location priorities, commute limits, arrangements and dealbreakers. Base and bonus are in the profile's pay period. The agent never accepts, declines or negotiates an offer: that is the user's decision and message.
 
 ## After the interview
 - Ask how it went, then run `jsa track update <id> --status interviewing --note "<stage>: <how it went>; next: <step>"`.

@@ -16,7 +16,13 @@ user:
     linkedin: https://www.linkedin.com/in/taylor-example
   work_authorization: US citizen
   employment_status: employed    # employed | unemployed | student | self-employed | contract | other
-  availability: {earliest_start: "2026-09-01", notice_period: 2 weeks}
+  availability:
+    earliest_start: "2026-09-01"
+    notice_period: 2 weeks
+    timezone: America/Los_Angeles  # for interview times (jsa slots); default: the computer's time zone
+    windows:                       # when interviews may be offered; no calendar is read
+      - {days: [mon, wed, fri], start: "09:00", end: "11:30"}
+      - {start: "15:00", end: "17:00"}   # no days = every weekday
 
 background:
   summary: Customer success manager with 6 years in B2B software, moving toward account management.
