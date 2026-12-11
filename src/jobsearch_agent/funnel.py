@@ -64,7 +64,7 @@ def role_type(title: str, prof: dict) -> str:
 def company_group(company: str, prof: dict) -> str:
     c = norm_company(company)
     for g in prof["objectives"].get("company_groups", []):
-        if any(norm_company(m) and (norm_company(m) == c or norm_company(m) in c) for m in g["companies"]):
+        if any(norm_company(m) and re.search(rf"\b{re.escape(norm_company(m))}\b", c) for m in g["companies"]):
             return g["name"]
     return "other"
 
@@ -93,7 +93,8 @@ def applications(tracker_rows: list[dict], outreach_rows: list[dict], prof: dict
     reached: dict[tuple, set] = {}
     replied_by_outreach: set[tuple] = set()
     for o in outreach_rows:
-        key, status = _key(o.get("company", ""), o.get("role", "")), (o.get("status") or "").strip().lower()
+        key = _key(o.get("company", ""), o.get("role", ""))
+        status = (re.findall(r"[a-z]+", (o.get("status") or "").lower()) or [""])[0]  # free text: "held: no address"
         if status == "replied":
             replied_by_outreach.add(key)
         if status not in NOT_SENT:

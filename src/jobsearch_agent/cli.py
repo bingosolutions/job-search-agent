@@ -31,7 +31,8 @@ def _load_profile(user: str, require_approved: bool = False) -> dict:
 def _tracker(user: str, prof: dict):
     from .funnel import TRACKER_FIELDS
     from .tracker import Tracker
-    return Tracker(paths.tracker_path(user), (prof.get("extra_tracker_fields") or []) + TRACKER_FIELDS)
+    fields = (prof.get("extra_tracker_fields") or []) + TRACKER_FIELDS
+    return Tracker(paths.tracker_path(user), list(dict.fromkeys(fields)))
 
 
 def _applications(user: str, prof: dict) -> list[dict]:

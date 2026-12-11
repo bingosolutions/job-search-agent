@@ -29,6 +29,7 @@ def test_role_type_and_company_group():
     assert funnel.role_type("Forklift Operator", prof) == "other"
     assert funnel.company_group("Roast, Inc.", prof) == "Coffee"
     assert funnel.company_group("Tea Shop", prof) == "other"
+    assert funnel.company_group("Beanstalk Labs", prof) == "other"
 
 
 def test_applications_stages_and_splits():
@@ -47,7 +48,7 @@ def test_applications_stages_and_splits():
         {"company": "Bean Co", "role": "Marketing Coordinator", "title": "Talent Partner", "status": "sent"},
         {"company": "Bean Co", "role": "Marketing Coordinator", "title": "Head of Marketing", "status": "sent"},
         {"company": "Tea Shop", "role": "Content Writer", "title": "Recruiter", "status": "replied"},
-        {"company": "Tea Shop", "role": "Marketing Coordinator", "title": "CMO", "status": "bounced"},
+        {"company": "Tea Shop", "role": "Marketing Coordinator", "title": "CMO", "status": "Bounced: no mailbox"},
     ]
     apps = {a["id"]: a for a in funnel.applications(rows, outreach, prof)}
     assert set(apps) == {"1", "2", "3", "4", "5", "8"}
@@ -153,11 +154,14 @@ def test_variant_cli_records_balance(home, capsys):
     prof["application"]["variants"] = [{"id": "a", "kind": "outreach_style", "text": "short and direct"},
                                        {"id": "b", "kind": "outreach_style", "text": "one story"}]
     P.save(prof, path)
+    prof["extra_tracker_fields"] = ["channel"]
+    P.save(prof, path)
     _write_tracker(uid, [_row(1, outreach_variant="a")])
     run_cli("--user", uid, "track", "update", "1", "--set", "outreach_variant=a")
     capsys.readouterr()
     run_cli("--user", uid, "variant", "pick", "--kind", "outreach_style")
     assert json.loads(capsys.readouterr().out)["id"] == "b"
+    assert paths.tracker_path(uid).read_text(encoding="utf-8-sig").splitlines()[0].count("channel") == 1
 
     prof["application"]["variants"].append({"id": "a", "kind": "cover_opening", "text": "x"})
     assert "application/variants: ids must be unique" in P.validate(prof)
@@ -175,7 +179,8 @@ def test_morning_routine_and_weekly_strategy_prompts(home):
     prof["application"]["variants"] = [{"id": "warm", "kind": "cover_opening", "text": "Hi"}]
     P.save(prof, path)
     text = render("morning-routine", uid)
-    assert "variant pick --kind cover_opening" in text and "outreach_style" not in text
+    assert "variant pick --kind cover_opening" in text and "--set cover_letter=<yes|no> --set cover_variant=<id>" in text
+    assert "outreach_style" not in text
 
     strat = render("weekly-strategy", uid)
     assert "funnel --save" in strat and "-strategy.md" in strat and "Never edit profile.yaml" in strat

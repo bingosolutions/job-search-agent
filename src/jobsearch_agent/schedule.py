@@ -67,8 +67,9 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
                                for t in mr.get("linkedin_search_terms") or ob.get("target_titles", []))
     folder = f"{data}/materials/applications"
     kinds = {v["kind"] for v in ap.get("variants", [])}
-    cover_variant = (f" Open the cover letter with the variant from `{jsa} variant pick --kind cover_opening` and record "
-                     "its id with --set cover_variant=<id> in step 7." if "cover_opening" in kinds else "")
+    cover_variant = (f" Open the cover letter with the variant from `{jsa} variant pick --kind cover_opening`."
+                     if "cover_opening" in kinds else "")
+    cover_flag = " --set cover_variant=<id>" if "cover_opening" in kinds else ""
     outreach_variant = (f" Write each role's notes and emails in the style from `{jsa} variant pick --kind outreach_style` "
                         f"and record it with `{jsa} track update <id> --set outreach_variant=<id>`."
                         if "outreach_style" in kinds else "")
@@ -175,7 +176,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
    coordinate, re-check. LinkedIn Easy Apply is in a shadow root and preselects an old resume: upload the tailored PDF
    and confirm it is the one selected.
    Record how it goes out: `{jsa} track update <id> --set channel=<company_site|easy_apply|job_board|referral|email|other>
-   --set cover_letter=<yes|no>`.
+   --set cover_letter=<yes|no>{cover_flag}`.
    Read the form back and check every required field against the resume. {submit}
    If a form can't be finished, leave it as far as it got and record why.
 8. LinkedIn, before email: every submitted role ends the run Saved on LinkedIn (search company + exact title, click
