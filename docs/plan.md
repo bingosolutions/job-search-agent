@@ -96,9 +96,9 @@ Each group is one PR, built in parallel worktrees and merged in order A to G. A 
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| F1 | Private pipeline page as a local HTML file (idea 21) | 0.5 | Browser render | 🔄 #3 |
-| F2 | Phone summary: short morning notification (idea 22) | 0.25 | Notification | 🔄 #3 |
-| F3 | Answer-everything page: all open questions in one form, imported to the answers file (idea 23) | 0.5 | Browser render | 🔄 #3 |
+| F1 | Private pipeline page as a local HTML file (idea 21) | 0.5 | Browser render | ✅ #3, 2026-12-11 |
+| F2 | Phone summary: short morning notification (idea 22) | 0.25 | Notification | ✅ #3, 2026-12-11 |
+| F3 | Answer-everything page: all open questions in one form, imported to the answers file (idea 23) | 0.5 | Browser render | ✅ #3, 2026-12-11 |
 
 ### Group G: operations
 
