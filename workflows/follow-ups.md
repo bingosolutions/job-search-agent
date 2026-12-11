@@ -37,3 +37,16 @@ For each item:
 | `skipped` | decided not to apply |
 
 The `status` field holds only the status word. Its date goes in `status_date`, and all details go in `notes`.
+
+## Outreach nudges
+`jsa nudges` lists people in `outreach.csv` emailed `followup.days_after_apply`+ days ago (counted from the last send) with no answer, each with its nudge number up to `followup.max_followups`. A thread never gets a nudge once anyone there replied or said no, an email bounced, the tracker row moved past `applied`, or a row's status or date can't be read. Statuses in `outreach.csv`: `sent`, `nudge`, `held`, `bounced`, `replied`, `no`. With the `follow_up_email` standing approval the morning routine sends each nudge as a reply in the same thread; otherwise it drafts each one once. After sending a drafted nudge yourself, add a row for it to `outreach.csv` with status `nudge`.
+
+## Thank-you queue
+Write thank-you notes ahead, and the morning routine sends them under `rejection_thank_you`:
+- `jsa thanks add --person "<Name>" --company "<Company>" --channel email|linkedin --to <address or profile link> --text-file note.txt`
+- `jsa thanks list` shows each row as needs approval, ready or sent.
+- `jsa thanks approve <id>` is the user's yes. Editing the text, channel or address afterwards undoes it.
+- The routine sends ready rows exactly as written and runs `jsa thanks mark-sent <id>`, which refuses a second send.
+
+## Referrals
+Before applying, the morning routine looks for 1st-degree LinkedIn connections at the company and records them with `jsa referrals add`. With the `referral_ask` standing approval it sends a short ask; otherwise it drafts it under "Needs you". `jsa referrals list [--company <name>]` shows who was found and asked; `referrals add --status sent` refuses anyone already asked.

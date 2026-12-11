@@ -12,7 +12,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from . import funnel, paths, profile as profile_mod, quality
+from . import funnel, outreach, paths, profile as profile_mod, quality
 from .links import board_url
 
 TASKS = {
@@ -132,6 +132,9 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
    any limit, warning or verification page. On a bounce, try one other format only if email_check says SEND, else the
    company's published recruiting inbox; never the same stale name.""",
                  "Draft each email (To, Subject, Body)")
+    nudges = _act(standing, "follow_up_email", *outreach.nudge_send(jsa, sender))
+    referral = _act(standing, "referral_ask", *outreach.referral_send(jsa))
+    queue = _act(standing, "rejection_thank_you", *outreach.thanks_queue(jsa, name, sender))
     thanks = _act(standing, "rejection_thank_you",
                   f"""For each clear no, reply once in the same thread only (from {sender}; check the thread first so it
    is never sent twice):
@@ -172,6 +175,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
    fill with the next-closest and mark them "stretch", never ones the dealbreakers drop. Confirm each posting is live
    and find where to apply: prefer the company's own page; LinkedIn Easy Apply only when there is no other way.
    Add each one with `{jsa} track add --job-file <file>`; it returns the tracker id (an existing row if already there).
+{outreach.referral_search(jsa, visits, name)} {referral}
 6. For each role, first run `{jsa} keywords --job-file <file>`: work in the backed terms where they are true and
    never add a gap term. A gap only means no exact match: check the verified facts before calling it a real gap. Then write resume.md and cover-letter.md in "{folder}/<Company - Role>/", tailored to the posting, in the
    voice of `application.writing_style`. Run `{jsa} draft-check <file> --kind resume` on resume.md and `{jsa} draft-check <file>` on everything else
@@ -213,14 +217,18 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
    https://www.linkedin.com/messaging/ .
    A "we received your application" mail is not an answer. Record each: a yes is
    `{jsa} track update <id> --status interviewing --note 'Interview: <next step>'`, a person who writes back without a
-   yes or no is `--note 'Replied: <gist>'`, a no is `--status closed --note 'Rejected'`. {thanks}
+   yes or no is `--note 'Replied: <gist>'`, a no is `--status closed --note 'Rejected'`. Log each answer in
+   outreach.csv as replied (or no) for that person, with person blank for a no from the company itself, so no nudge
+   follows it. {thanks}
+   Thank-you queue: {queue}
    For each yes: run `{jsa} prep scaffold <id>` and fill every "To research" line in the brief it writes, following
    {root}/workflows/interview-prep.md (cite sources; verified facts only; look up the pay range as in step 7). Then run
    `{jsa} slots` and draft a reply offering those times (if it finds none, a reply asking for theirs). Never send the
    reply, and never open, read or write a calendar.
+10b. Follow-ups, within what is left of the day's email limit: {nudges}
 11. Log every send, hold and bounce in {data}/outreach.csv (date, company, role, person, title, channel,
-   address or link, status, notes). Status is sent, held, bounced or replied; when a person replies, set their
-   row to replied.
+   address or link, status, notes). Status holds only one of: {", ".join(outreach.OUTREACH_STATUSES)}; anything
+   else (such as "message once accepted") goes in notes. When a person replies, set their row to replied.
 12. Write {data}/reports/<YYYY-MM-DD>-morning.md in plain language, each section under a "## " heading:
    - "Change course": the lines from `{jsa} funnel`, if any, first of all.
    - One line: postings searched, real fits, drafted, submitted, and whether Chrome and LinkedIn ran.
@@ -229,9 +237,11 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
    - "Questions for you": every unanswered form question, with role and options, and the answer page from
      `{jsa} questions page`.
    - "Submitted today" (with confirmation) and "Needs you first" (the exact action per role, and the PDF folder).
+   - In each role's entry, its referral ask, when there is one, comes before the cold application.
    - "Still open from earlier days": tracker rows not yet applied, each with its action.
    - "Pay ranges": each range looked up today, with its sources and the answer given.
-   - "Essay answers I wrote", "LinkedIn", "Outreach sent", "Held", "Bounced", queue counts left.
+   - "Essay answers I wrote", "LinkedIn", "Outreach sent", "Follow-ups", "Held", "Bounced", queue counts left.
+   - "Thank-you queue": sent today and still left.
    - "Not prepared and why": other matches and near misses, and which competitor group was swept.
    - "Pipeline page": {data}/pipeline.html
 13. Run `{jsa} page` to refresh the pipeline page.

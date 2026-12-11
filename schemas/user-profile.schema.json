@@ -377,7 +377,8 @@
         },
         "standing_approvals": {
           "type": "array", "uniqueItems": true,
-          "items": {"enum": ["submit_clean_applications", "email_outreach", "linkedin_outreach", "rejection_thank_you"]},
+          "items": {"enum": ["submit_clean_applications", "email_outreach", "linkedin_outreach", "rejection_thank_you",
+                             "follow_up_email", "referral_ask"]},
           "description": "Actions the user pre-approved for the unattended morning routine only. Live sessions still ask."
         }
       }

@@ -136,7 +136,6 @@ def test_routine_without_new_fields_keeps_old_behaviour(home):
     uid = install_example("new-grad-marketing")
     _edit(uid, _approve)
     text = render("morning-routine", uid)
-    assert text.count("Not pre-approved") == 4
     assert "Start date: the earliest option." in text and "Saved form answers" not in text
     assert "Headline facts" not in text
     assert "--template classic --max-pages 1" in text

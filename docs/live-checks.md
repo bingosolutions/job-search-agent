@@ -8,6 +8,11 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 - Gmail compose in Chrome: To, Subject and Body read back correctly with JavaScript before Send.
 - The LinkedIn jobs tracker still offers Saved, "...", Change stage, Applied.
 
+## Outreach (Group D)
+- Gmail: a nudge sent as a reply lands in the original outreach thread.
+- LinkedIn people search: the Connections (1st) and Current company filters narrow results to 1st-degree connections who work there.
+- LinkedIn message to a 1st-degree connection sends from their profile's Message button (referral asks, LinkedIn thank-you rows).
+
 ## Funnel and strategy
 - Morning-run tracker notes start with "Applied", "Interview:", "Replied:" and "Rejected", and the channel and cover_letter columns get filled, so `jsa funnel` counts them.
 - A local `weekly-strategy` task writes `reports/<date>-strategy.md` and leaves `profile.yaml` unchanged.
@@ -28,3 +33,6 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 ## Interviews and offers
 - Web search in a morning run returns pay ranges with source URLs for `jsa salary set`.
 - The morning run writes a prep brief and a drafted reply with `jsa slots` times for a real yes, and sends nothing.
+
+## Operations
+- `jsa live-checks render`: a supervised Claude session with Claude in Chrome follows the prompt, stops before every Submit and Send, and writes the results file.

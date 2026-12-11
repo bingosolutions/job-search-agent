@@ -27,7 +27,7 @@ def _with_employer_and_targets(prof):
 def test_morning_routine_drafts_without_standing_approvals(home):
     uid = install_example("new-grad-marketing")
     text = render("morning-routine", uid)
-    assert text.count("Not pre-approved") == 4
+    assert text.count("Not pre-approved") == 7
     assert "click Submit, confirm" not in text
     assert "discover --add" not in text
 
@@ -38,7 +38,8 @@ def test_morning_routine_acts_on_standing_approvals(home):
     def grant(prof):
         _with_employer_and_targets(prof)
         prof["permissions"]["standing_approvals"] = [
-            "submit_clean_applications", "email_outreach", "linkedin_outreach", "rejection_thank_you"]
+            "submit_clean_applications", "email_outreach", "linkedin_outreach", "rejection_thank_you",
+            "follow_up_email", "referral_ask"]
         prof["automation"]["morning_routine"] = {"sender_email": "jordan@example.com", "emails_per_day": 20}
 
     _edit(uid, grant)
