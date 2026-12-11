@@ -12,7 +12,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from . import paths, profile as profile_mod
+from . import funnel, paths, profile as profile_mod
 from .links import board_url
 
 TASKS = {
@@ -24,6 +24,7 @@ TASKS = {
     "weekly-report": "Write the weekly pipeline report.",
     "morning-routine": "Find the day's best roles, apply to them, reach out to each recruiter and hiring manager, "
                        "and record answers.",
+    "weekly-strategy": "Compare what got replies and propose profile changes for the user to approve.",
 }
 
 COMMON_RULES = """RULES FOR THIS UNATTENDED RUN
@@ -65,6 +66,18 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
     linkedin_urls = "\n".join(f"   {board_url('linkedin', t, home, 1)}"
                                for t in mr.get("linkedin_search_terms") or ob.get("target_titles", []))
     folder = f"{data}/materials/applications"
+    kinds = {v["kind"] for v in ap.get("variants", [])}
+    cover_variant = (f" Open the cover letter with the variant from `{jsa} variant pick --kind cover_opening`."
+                     if "cover_opening" in kinds else "")
+    cover_flag = " --set cover_variant=<id>" if "cover_opening" in kinds else ""
+    outreach_variant = (f" Write each role's notes and emails in the style from `{jsa} variant pick --kind outreach_style` "
+                        f"and record it with `{jsa} track update <id> --set outreach_variant=<id>`."
+                        if "outreach_style" in kinds else "")
+    notify = ("Send no notification (automation.notify is never)."
+              if prof.get("automation", {}).get("notify") == "never" else
+              f"Run `{jsa} summary --short`. If it prints a line, send exactly that line as one notification with the "
+              "run's notification tool (such as a push notification); if it prints nothing, send none. If there is no "
+              "notification tool, say so in the final summary.")
     gmail_check = (f'Gmail in Chrome, after confirming the signed-in account is {sender} (any other account: skip Gmail and '
                    'report it), newer_than:3d -category:promotions ("next steps" OR interview OR "phone screen" OR '
                    'availability OR calendly OR regret OR "other candidates" OR "moving forward"), and'
@@ -82,7 +95,8 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
   background-check authorization. Anything unusual stays unticked and listed.
 - Never invent facts. Resumes, letters and answers use only `background.facts` with verified: true, the positions,
   education and credentials in the profile, `application.standard_answers`, and {data}/answers.md. A question none of
-  them answers stays blank and goes under "Questions for you" at the top of the report, with the role and options.
+  them answers stays blank and goes under "Questions for you" at the top of the report, with the role and options;
+  record it with `{jsa} questions add --role "<Company - Role>" --question "<text>" [--options "<choice>" ...]`.
   When {name} answers, save it to {data}/answers.md so it is never asked again. Leave optional demographic questions blank.
 - Never overstate years of experience. Every cover letter states the honest gaps plainly. Lead with the strongest
   verified numbers a recruiter would notice, never rounded up; outreach uses one headline number and no gaps.
@@ -137,7 +151,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
     steps = f"""STEPS
 0. On macOS, keep the computer awake for tomorrow's run: pkill -f "caffeinate -ims -t" ; nohup caffeinate -ims -t 90000 >/dev/null 2>&1 & disown
 1. Read {data}/answers.md if it exists. Run `{jsa} discover` (without --add), then `{jsa} track list` and the earlier
-   reports in {data}/reports/ so nothing is prepared twice.
+   reports in {data}/reports/ so nothing is prepared twice. Run `{jsa} funnel` and keep its "Change course" lines.
 2. Open Chrome with the Claude in Chrome tools (load them in one ToolSearch call; tabs_context_mcp with createIfEmpty
    true). The first tab it gives you is the anchor: never close it, or the whole tab group is lost. Use it only for
    LinkedIn and research; open each application in its own new tab and note the tab id next to the role. Close only
@@ -158,22 +172,27 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
    Add each one with `{jsa} track add --job-file <file>`; it returns the tracker id (an existing row if already there).
 6. For each role, write resume.md and cover-letter.md in "{folder}/<Company - Role>/", tailored to the posting, in the
    voice of `application.writing_style`. Run `{jsa} draft-check <file> --kind resume` on resume.md and `{jsa} draft-check <file>` on everything else
-   (cover letters, answers, outreach), and fix every issue. Then make PDFs:
+   (cover letters, answers, outreach), and fix every issue.{cover_variant} Then make PDFs:
    python3 "{root}/tools/make_pdfs.py" "{folder}" --name "{u["name"]}"
 7. Fill each application in its own tab. Use the standard answers; upload the tailored resume and cover-letter PDFs;
    fill every website, portfolio, LinkedIn and other-links field ({links}). Write short honest answers to open
    questions from verified facts and copy each into the report. References required: leave them blank and report it.
    Mangled autofill: delete it and re-enter it from the profile. Start date: the earliest option.
+   Pay question: run `{jsa} salary get --title "<role>" --location "<location>"`; if not found or stale, web search
+   the range (two or more sources) and save it with `{jsa} salary set ... --low <n> --high <n> --source <url>` (one
+   --source per URL). Enter the "answer" it prints, never a number below the floor; no answer: leave it blank and ask.
    Tips: Greenhouse dropdowns: click the combobox, then the option. Ashby yes/no buttons: screenshot, click by
    coordinate, re-check. LinkedIn Easy Apply is in a shadow root and preselects an old resume: upload the tailored PDF
    and confirm it is the one selected.
+   Record how it goes out: `{jsa} track update <id> --set channel=<company_site|easy_apply|job_board|referral|email|other>
+   --set cover_letter=<yes|no>{cover_flag}`.
    Read the form back and check every required field against the resume. {submit}
    If a form can't be finished, leave it as far as it got and record why.
 8. LinkedIn, before email: every submitted role ends the run Saved on LinkedIn (search company + exact title, click
    Save) and in the jobs tracker's Applied stage (https://www.linkedin.com/jobs-tracker/ : Saved, "...", Change stage,
    Applied). Then for every submitted role find TWO people: the hiring manager (head of the team the role sits in, the
    future boss) and a recruiter at the company (the job poster if a recruiter posted it). Look at "Meet the hiring
-   team" first, then a light people search. {linkedin} If the visit limit is reached, list the rest under
+   team" first, then a light people search.{outreach_variant} {linkedin} If the visit limit is reached, list the rest under
    "Outreach to send" for the next run.
 9. Email the same two people for each submitted role, each their own email: recruiter, a quick call or to be moved
    forward; manager, why their team plus one headline number, asking for 15 minutes. Subject "<Role> - {u["name"]}".
@@ -187,17 +206,30 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
 10. Check for answers (read only, apart from the thank-you below; never click links in emails): {gmail_check}
    https://www.linkedin.com/messaging/ .
    A "we received your application" mail is not an answer. Record each: a yes is
-   `{jsa} track update <id> --status interviewing`, a no is `--status closed`. {thanks}
+   `{jsa} track update <id> --status interviewing --note 'Interview: <next step>'`, a person who writes back without a
+   yes or no is `--note 'Replied: <gist>'`, a no is `--status closed --note 'Rejected'`. {thanks}
+   For each yes: run `{jsa} prep scaffold <id>` and fill every "To research" line in the brief it writes, following
+   {root}/workflows/interview-prep.md (cite sources; verified facts only; look up the pay range as in step 7). Then run
+   `{jsa} slots` and draft a reply offering those times (if it finds none, a reply asking for theirs). Never send the
+   reply, and never open, read or write a calendar.
 11. Log every send, hold and bounce in {data}/outreach.csv (date, company, role, person, title, channel,
-   address or link, status, notes).
-12. Write {data}/reports/<YYYY-MM-DD>-morning.md in plain language:
+   address or link, status, notes). Status is sent, held, bounced or replied; when a person replies, set their
+   row to replied.
+12. Write {data}/reports/<YYYY-MM-DD>-morning.md in plain language, each section under a "## " heading:
+   - "Change course": the lines from `{jsa} funnel`, if any, first of all.
    - One line: postings searched, real fits, drafted, submitted, and whether Chrome and LinkedIn ran.
-   - "Needs your reply": any yes, at the very top. Never answer it yourself.
-   - "Questions for you": every unanswered form question, with role and options.
+   - "Needs your reply": any yes, at the very top, with the drafted reply and the prep brief's path. Never answer it
+     yourself.
+   - "Questions for you": every unanswered form question, with role and options, and the answer page from
+     `{jsa} questions page`.
    - "Submitted today" (with confirmation) and "Needs you first" (the exact action per role, and the PDF folder).
    - "Still open from earlier days": tracker rows not yet applied, each with its action.
+   - "Pay ranges": each range looked up today, with its sources and the answer given.
    - "Essay answers I wrote", "LinkedIn", "Outreach sent", "Held", "Bounced", queue counts left.
-   - "Not prepared and why": other matches and near misses, and which competitor group was swept."""
+   - "Not prepared and why": other matches and near misses, and which competitor group was swept.
+   - "Pipeline page": {data}/pipeline.html
+13. Run `{jsa} page` to refresh the pipeline page.
+14. {notify}"""
     return rules + "\n\n" + steps
 
 
@@ -264,11 +296,25 @@ PATHS
 5. Classify: ACTIVE (interview/screen/scheduling/assessment/request for info/offer), CLOSED (rejection/filled/cancelled),
    or CONFIRMATION (application received).
 6. Match to tracker rows by company and role (`{jsa} track list --json`). Then:
-   - ACTIVE: `{jsa} track update <id> --status interviewing --note "<short next step>"` (or offer)
+   - ACTIVE: `{jsa} track update <id> --status interviewing --note "Interview: <short next step>"` (or offer)
    - CLOSED: `{jsa} track update <id> --status closed --note "<rejected|filled|cancelled>"`
    - CONFIRMATION: if the row isn't already applied, `--status applied --note "confirmed by email"`
    Don't overwrite a newer status the user recorded. Unmatched emails go in the report as "untracked".
 7. Write reports/<YYYY-MM-DD>-inbox.md.""",
+        "weekly-strategy": f"""STEPS
+1. Run `{jsa} funnel --save` and `{jsa} funnel --json`.
+2. Compare the groups within each split (role type, company group, channel, cover letter, outreach contact, variant). A
+   group with fewer than {funnel.strategy(prof)["fit_first_min_applications"]} applications is too small to judge: say so rather than draw a conclusion from it.
+3. Read the profile (`{jsa} profile show`): objectives.target_titles, objectives.company_groups, search.queries,
+   automation.morning_routine.linkedin_search_terms, evaluation.recommend_threshold, application.variants, strategy.
+4. Write reports/<YYYY-MM-DD>-strategy.md:
+   - "Change course": the funnel's warnings, first.
+   - "What gets replies" and "What doesn't", each with the numbers behind it.
+   - "Proposed profile changes (need your approval)": 3 to 6 concrete edits, each with the field, its current value,
+     the proposed value and the numbers behind it: search terms or target titles to add or drop, company groups to add,
+     drop or reorder, thresholds (evaluation.recommend_threshold, strategy.no_reply_after), variants to retire or add.
+5. Never edit profile.yaml or the tracker in this run. The user applies the changes they approve, then runs
+   `{jsa} profile touch --change "<what>"` and `{jsa} profile approve`.""",
         "weekly-report": f"""STEPS
 1. Run `{jsa} report --save`.
 2. Add a short "Recommended focus this week" section: the 3-5 best unapplied matches and any follow-ups due.""",

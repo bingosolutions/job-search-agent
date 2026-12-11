@@ -29,8 +29,21 @@ def _load_profile(user: str, require_approved: bool = False) -> dict:
 
 
 def _tracker(user: str, prof: dict):
+    from .funnel import TRACKER_FIELDS
     from .tracker import Tracker
-    return Tracker(paths.tracker_path(user), prof.get("extra_tracker_fields"))
+    fields = (prof.get("extra_tracker_fields") or []) + TRACKER_FIELDS
+    return Tracker(paths.tracker_path(user), list(dict.fromkeys(fields)))
+
+
+def _applications(user: str, prof: dict) -> list[dict]:
+    from . import funnel
+    outreach = funnel.read_outreach(paths.user_dir(user) / "outreach.csv")
+    return funnel.applications(_tracker(user, prof).rows, outreach, prof)
+
+
+def _fit_stats(user: str, prof: dict) -> dict | None:
+    from .funnel import fit_stats
+    return fit_stats(_applications(user, prof))
 
 
 def _read_jobs(args) -> list[dict]:
@@ -118,7 +131,8 @@ def cmd_evaluate(args):
     from .evaluate import evaluate
     user = paths.resolve_user(args.user)
     prof = _load_profile(user)
-    results = [evaluate(j, prof) for j in _read_jobs(args)]
+    stats = _fit_stats(user, prof)
+    results = [evaluate(j, prof, stats) for j in _read_jobs(args)]
     _out(results if len(results) > 1 else results[0])
 
 
@@ -135,6 +149,7 @@ def cmd_discover(args):
             typ, _, sid = s.partition(":")
             sources.append({"type": typ, "id": sid})
     tracker = _tracker(user, prof)
+    stats = _fit_stats(user, prof)
     days = args.days or prof["search"].get("recency_days")
     results, errors, seen, dupes = [], [], 0, 0
     for src in sources:
@@ -147,7 +162,7 @@ def cmd_discover(args):
             seen += 1
             if not discover.recent(job, days):
                 continue
-            ev = evaluate(job, prof)
+            ev = evaluate(job, prof, stats)
             if ev["verdict"] == "excluded" and not args.all:
                 continue
             if ev["rule_score"] < args.min_score and not args.all:
@@ -184,8 +199,9 @@ def cmd_track(args):
     t = _tracker(user, prof)
     if args.action == "add":
         out = []
+        stats = _fit_stats(user, prof)
         for job in _read_jobs(args):
-            ev = evaluate(job, prof)
+            ev = evaluate(job, prof, stats)
             row, created = t.add(job, ev, status=args.status or "new")
             if args.fit_score is not None:
                 row["fit_score"] = str(args.fit_score)
@@ -247,6 +263,37 @@ def cmd_report(args):
         log_history(paths.history_path(user), {"event": "report", "file": str(out)})
         print(f"Saved {out}\n")
     print(md)
+
+
+def cmd_funnel(args):
+    import datetime as dt
+    from . import funnel
+    from .tracker import log_history
+    user = paths.resolve_user(args.user)
+    prof = _load_profile(user)
+    summary = funnel.summarize(_applications(user, prof), prof)
+    md = funnel.markdown(summary)
+    if args.save:
+        out = paths.user_dir(user) / "reports" / f"{dt.date.today().isoformat()}-funnel.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(md, encoding="utf-8")
+        log_history(paths.history_path(user), {"event": "funnel", "file": str(out), "flags": len(summary["flags"])})
+        if not args.json:
+            print(f"Saved {out}\n")
+    if args.json:
+        _out(summary)
+    else:
+        print(md)
+
+
+def cmd_variant(args):
+    from .funnel import pick_variant
+    user = paths.resolve_user(args.user)
+    prof = _load_profile(user)
+    try:
+        _out(pick_variant(prof, _tracker(user, prof).rows, args.kind))
+    except ValueError as e:
+        raise SystemExit(str(e))
 
 
 def cmd_history(args):
@@ -363,6 +410,133 @@ def cmd_import(args):
     print(f"Review {Path(args.out) / 'import-report.md'} before copying anything into a profile.")
 
 
+def cmd_prep(args):
+    from . import interviews
+    user = paths.resolve_user(args.user)
+    prof = _load_profile(user)
+    try:
+        row = _tracker(user, prof).get(args.id)
+    except KeyError as e:
+        raise SystemExit(str(e))
+    path, written = interviews.write_prep(paths.user_dir(user), prof, row, args.force)
+    print(f"Wrote {path}" if written else f"Kept the existing brief at {path} (--force rewrites it)")
+
+
+def cmd_slots(args):
+    import datetime as dt
+    from . import interviews
+    user = paths.resolve_user(args.user)
+    av = _load_profile(user)["user"].get("availability", {})
+    if not av.get("windows"):
+        raise SystemExit("No user.availability.windows in the profile: ask the user for times instead.")
+    try:
+        tz = interviews.zone(av.get("timezone"))
+        slots = interviews.next_slots(av["windows"], tz, dt.datetime.now(tz), args.days, args.count, args.length,
+                                      args.notice_hours)
+    except ValueError as e:
+        raise SystemExit(str(e))
+    if not slots:
+        raise SystemExit(f"No free slots in the next {args.days} business days.")
+    for t in slots:
+        print(interviews.format_slot(t, args.length))
+
+
+def cmd_offers(args):
+    from . import interviews
+    user = paths.resolve_user(args.user)
+    udir = paths.user_dir(user)
+    if args.action == "add":
+        fields = {"company": args.company, "role": args.role, "base": args.base, "bonus": args.bonus,
+                  "equity": args.equity, "benefits": args.benefits, "location": args.location,
+                  "arrangement": args.arrangement, "commute_minutes": args.commute, "start_date": args.start,
+                  "deadline": args.deadline, "notes": args.notes}
+        row, created = interviews.offer_add(udir, {k: v for k, v in fields.items() if v is not None})
+        _out({"created": created, **row})
+    elif args.action == "list":
+        _out(interviews.offers_list(udir))
+    else:
+        offers = interviews.offers_list(udir)
+        if not offers:
+            raise SystemExit("No offers yet. Add one with `jsa offers add --company ... --role ...`.")
+        print(interviews.compare_markdown(_load_profile(user), offers))
+
+
+def cmd_salary(args):
+    from . import interviews
+    user = paths.resolve_user(args.user)
+    udir = paths.user_dir(user)
+    if args.action == "set":
+        try:
+            _out(interviews.salary_set(udir, args.title, args.location, args.low, args.high, args.source or [],
+                                       args.period, args.currency, args.date))
+        except ValueError as e:
+            raise SystemExit(str(e))
+        return
+    cached = interviews.salary_get(udir, args.title, args.location)
+    answer, basis = interviews.pay_answer(_load_profile(user), args.location)
+    _out({"found": cached is not None, **(cached or {}), "answer": answer, "answer_basis": basis})
+
+
+def _pages_inputs(user: str):
+    from . import pages
+    prof = _load_profile(user)
+    d = paths.user_dir(user)
+    report_path, report_text = pages.latest_report(d / "reports")
+    return (prof, _tracker(user, prof).rows, pages.read_outreach(d / "outreach.csv"), report_path, report_text,
+            len(pages.Questions(d / "questions.json").open()))
+
+
+def cmd_page(args):
+    from . import pages
+    user = paths.resolve_user(args.user)
+    prof, rows, outreach, report_path, report_text, n_open = _pages_inputs(user)
+    name = prof["user"].get("preferred_name") or prof["user"]["name"]
+    out = Path(args.out) if args.out else paths.user_dir(user) / "pipeline.html"
+    print(pages.write(out, pages.pipeline_html(name, rows, outreach, report_path, report_text, n_open)))
+
+
+def cmd_summary(args):
+    from . import pages
+    user = paths.resolve_user(args.user)
+    prof, rows, _, report_path, report_text, n_open = _pages_inputs(user)
+    s = pages.day_summary(rows, report_path, report_text, n_open)
+    if args.short:
+        text = pages.short_text(s, prof.get("automation", {}).get("notify", "only_on_change"))
+        if text:
+            print(text)
+    else:
+        _out(s)
+
+
+def cmd_questions(args):
+    from . import pages
+    user = paths.resolve_user(args.user)
+    d = paths.user_dir(user)
+    qs = pages.Questions(d / "questions.json")
+    if args.action == "add":
+        try:
+            item, created = qs.add(args.role or "", args.question or "", args.options)
+        except ValueError as e:
+            raise SystemExit(str(e))
+        if created:
+            qs.save()
+        _out({"id": item["id"], "created": created})
+    elif args.action == "list":
+        _out(qs.open())
+    elif args.action == "page":
+        out = Path(args.out) if args.out else d / "questions.html"
+        print(pages.write(out, pages.questions_html(qs.open())))
+    elif args.action == "import":
+        try:
+            answers = pages.parse_answers_file(Path(args.file).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            raise SystemExit(f"Can't read {args.file}: {e}")
+        done = qs.import_answers(answers, d / "answers.md")
+        if done:
+            qs.save()
+        _out({"imported": len(done), "still_open": len(qs.open()), "answers_file": str(d / "answers.md")})
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="jsa", description="Job Search Agent engine")
     p.add_argument("--version", action="version", version=f"jsa {__version__}")
@@ -423,6 +597,14 @@ def build_parser() -> argparse.ArgumentParser:
     s = add("report", help="pipeline report")
     s.add_argument("--save", action="store_true")
     s.set_defaults(fn=cmd_report)
+    s = add("funnel", help="applied, replied, interviewed and offers, split by what went into each application")
+    s.add_argument("--save", action="store_true", help="also write reports/<date>-funnel.md")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_funnel)
+    s = add("variant", help="pick the least-used cover-letter opening or outreach style")
+    s.add_argument("action", choices=["pick"])
+    s.add_argument("--kind", required=True, choices=["cover_opening", "outreach_style"])
+    s.set_defaults(fn=cmd_variant)
     s = add("history", help="recent runs")
     s.add_argument("--limit", type=int, default=20)
     s.set_defaults(fn=cmd_history)
@@ -462,6 +644,58 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--from-dir", required=True, help="the old setup folder (read only)")
     s.add_argument("--out", required=True, help="preview folder, outside the data folder")
     s.set_defaults(fn=cmd_import)
+
+    s = add("prep", help="interview prep brief for a tracker row")
+    s.add_argument("action", choices=["scaffold"])
+    s.add_argument("id")
+    s.add_argument("--force", action="store_true", help="rewrite an existing brief")
+    s.set_defaults(fn=cmd_prep)
+
+    s = add("slots", help="next free interview times from the profile's availability windows")
+    s.add_argument("--days", type=int, default=5, help="business days to look ahead")
+    s.add_argument("--count", type=int, default=3)
+    s.add_argument("--length", type=int, default=30, help="minutes")
+    s.add_argument("--notice-hours", type=float, default=12, help="earliest slot this many hours from now")
+    s.set_defaults(fn=cmd_slots)
+
+    s = add("offers", help="offers: add/list/compare")
+    s.add_argument("action", choices=["add", "list", "compare"])
+    for flag in ("company", "role", "base", "bonus", "equity", "benefits", "location", "notes"):
+        s.add_argument(f"--{flag}")
+    s.add_argument("--arrangement", choices=["remote", "hybrid", "onsite"])
+    s.add_argument("--commute", type=int, help="minutes one way")
+    s.add_argument("--start", help="start date, YYYY-MM-DD")
+    s.add_argument("--deadline", help="decision deadline, YYYY-MM-DD")
+    s.set_defaults(fn=cmd_offers)
+
+    s = add("salary", help="salary range cache: get/set")
+    s.add_argument("action", choices=["get", "set"])
+    s.add_argument("--title", required=True)
+    s.add_argument("--location", required=True)
+    s.add_argument("--low", type=float)
+    s.add_argument("--high", type=float)
+    s.add_argument("--period", choices=["year", "hour", "day", "month"], default="year")
+    s.add_argument("--currency", default="USD")
+    s.add_argument("--source", action="append", help="URL the range came from (repeat for each)")
+    s.add_argument("--date", help="YYYY-MM-DD, default today")
+    s.set_defaults(fn=cmd_salary)
+
+    s = add("page", help="write the private pipeline page (local HTML)")
+    s.add_argument("--out", help="default: <data dir>/pipeline.html")
+    s.set_defaults(fn=cmd_page)
+
+    s = add("summary", help="today's run in numbers; --short gives the phone notification text")
+    s.add_argument("--short", action="store_true", help="one line under 200 characters, empty when automation.notify says stay silent")
+    s.set_defaults(fn=cmd_summary)
+
+    s = add("questions", help="open form questions: add/list/page/import")
+    s.add_argument("action", choices=["add", "list", "page", "import"])
+    s.add_argument("file", nargs="?", help="for import: the downloaded answers JSON")
+    s.add_argument("--role")
+    s.add_argument("--question")
+    s.add_argument("--options", nargs="+", help="choices offered on the form")
+    s.add_argument("--out", help="for page: default <data dir>/questions.html")
+    s.set_defaults(fn=cmd_questions)
     return p
 
 
@@ -482,8 +716,14 @@ def main(argv=None):
         raise SystemExit("schedule render needs a task name")
     if args.cmd == "schedule" and args.all and not args.out_dir:
         raise SystemExit("schedule render --all needs --out-dir")
+    if args.cmd == "questions" and args.action == "import" and not args.file:
+        raise SystemExit("questions import needs the answers file")
     if args.cmd == "skill" and args.action == "uninstall" and not args.name:
         raise SystemExit("skill uninstall needs --name")
+    if args.cmd == "offers" and args.action == "add" and not (args.company and args.role):
+        raise SystemExit("offers add needs --company and --role")
+    if args.cmd == "salary" and args.action == "set" and (args.low is None or args.high is None):
+        raise SystemExit("salary set needs --low and --high")
     args.fn(args)
 
 
