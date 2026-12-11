@@ -164,6 +164,9 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
    fill every website, portfolio, LinkedIn and other-links field ({links}). Write short honest answers to open
    questions from verified facts and copy each into the report. References required: leave them blank and report it.
    Mangled autofill: delete it and re-enter it from the profile. Start date: the earliest option.
+   Pay question: run `{jsa} salary get --title "<role>" --location "<location>"`; if not found or stale, web search
+   the range (two or more sources) and save it with `{jsa} salary set ... --low <n> --high <n> --source <url>` (one
+   --source per URL). Enter the "answer" it prints, never a number below the floor; no answer: leave it blank and ask.
    Tips: Greenhouse dropdowns: click the combobox, then the option. Ashby yes/no buttons: screenshot, click by
    coordinate, re-check. LinkedIn Easy Apply is in a shadow root and preselects an old resume: upload the tailored PDF
    and confirm it is the one selected.
@@ -188,14 +191,20 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
    https://www.linkedin.com/messaging/ .
    A "we received your application" mail is not an answer. Record each: a yes is
    `{jsa} track update <id> --status interviewing`, a no is `--status closed`. {thanks}
+   For each yes: run `{jsa} prep scaffold <id>` and fill every "To research" line in the brief it writes, following
+   {root}/workflows/interview-prep.md (cite sources; verified facts only; look up the pay range as in step 7). Then run
+   `{jsa} slots` and draft a reply offering those times (if it finds none, a reply asking for theirs). Never send the
+   reply, and never open, read or write a calendar.
 11. Log every send, hold and bounce in {data}/outreach.csv (date, company, role, person, title, channel,
    address or link, status, notes).
 12. Write {data}/reports/<YYYY-MM-DD>-morning.md in plain language:
    - One line: postings searched, real fits, drafted, submitted, and whether Chrome and LinkedIn ran.
-   - "Needs your reply": any yes, at the very top. Never answer it yourself.
+   - "Needs your reply": any yes, at the very top, with the drafted reply and the prep brief's path. Never answer it
+     yourself.
    - "Questions for you": every unanswered form question, with role and options.
    - "Submitted today" (with confirmation) and "Needs you first" (the exact action per role, and the PDF folder).
    - "Still open from earlier days": tracker rows not yet applied, each with its action.
+   - "Pay ranges": each range looked up today, with its sources and the answer given.
    - "Essay answers I wrote", "LinkedIn", "Outreach sent", "Held", "Bounced", queue counts left.
    - "Not prepared and why": other matches and near misses, and which competitor group was swept."""
     return rules + "\n\n" + steps

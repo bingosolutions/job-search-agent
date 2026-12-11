@@ -11,3 +11,7 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 ## Tools
 - `tools/email_check.py`: `dig` is installed and returns MX records.
 - `tools/make_pdfs.py`: Chrome prints the PDFs headless at `CHROME_PATH` or the default macOS path.
+
+## Interviews and offers
+- Web search in a morning run returns pay ranges with source URLs for `jsa salary set`.
+- The morning run writes a prep brief and a drafted reply with `jsa slots` times for a real yes, and sends nothing.
