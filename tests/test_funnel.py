@@ -79,7 +79,7 @@ def test_no_reply_flags_after_threshold():
 
     rows = [_row(i) for i in range(3)]
     flags = funnel.summarize(funnel.applications(rows, [], prof), prof)["flags"]
-    assert flags[0].startswith("All applications: 3 sent and no replies")
+    assert len(flags) == 1 and flags[0].startswith("All applications: 3 sent and no replies")
 
 
 def test_pick_variant_balances_by_use():
@@ -125,13 +125,12 @@ def test_funnel_cli_and_evaluate_breakdown(home, capsys):
     title = prof["objectives"]["target_titles"][0]
     _write_tracker(uid, [_row(i, company="Silent Co", role=title) for i in range(25)])
 
-    run_cli("--user", uid, "funnel", "--save")
-    out = capsys.readouterr().out
-    assert "All applications: 25 sent and no replies" in out
-    assert list((paths.user_dir(uid) / "reports").glob("*-funnel.md"))
+    run_cli("--user", uid, "funnel")
+    assert "All applications: 25 sent and no replies" in capsys.readouterr().out
 
-    run_cli("--user", uid, "funnel", "--json")
+    run_cli("--user", uid, "funnel", "--json", "--save")
     assert json.loads(capsys.readouterr().out)["totals"]["applied"] == 25
+    assert list((paths.user_dir(uid) / "reports").glob("*-funnel.md"))
 
     _write_tracker(uid, [_row(i, company="Silent Co", role=title, status="interviewing") for i in range(12)]
                    + [_row(i + 20, company="Silent Co", role="Forklift Operator") for i in range(13)])

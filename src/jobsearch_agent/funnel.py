@@ -146,7 +146,7 @@ def no_reply_flags(totals: dict, by: dict, threshold: int) -> list[str]:
               "company_group": "move effort to groups that reply, or reach the hiring manager before applying"}
     for dim, tip in advice.items():
         for s in by[dim]:
-            if s["applied"] >= threshold and not s["replied"]:
+            if threshold <= s["applied"] < totals["applied"] and not s["replied"]:  # all of them: said above
                 flags.append(f"{DIMENSIONS[dim]} '{s['name']}': {s['applied']} applications and no replies. "
                              f"Change course: {tip}.")
     return flags

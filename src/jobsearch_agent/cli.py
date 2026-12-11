@@ -272,16 +272,18 @@ def cmd_funnel(args):
     user = paths.resolve_user(args.user)
     prof = _load_profile(user)
     summary = funnel.summarize(_applications(user, prof), prof)
-    if args.json:
-        _out(summary); return
     md = funnel.markdown(summary)
     if args.save:
         out = paths.user_dir(user) / "reports" / f"{dt.date.today().isoformat()}-funnel.md"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(md, encoding="utf-8")
         log_history(paths.history_path(user), {"event": "funnel", "file": str(out), "flags": len(summary["flags"])})
-        print(f"Saved {out}\n")
-    print(md)
+        if not args.json:
+            print(f"Saved {out}\n")
+    if args.json:
+        _out(summary)
+    else:
+        print(md)
 
 
 def cmd_variant(args):
