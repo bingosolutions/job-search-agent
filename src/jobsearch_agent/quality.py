@@ -126,6 +126,9 @@ PHRASE = re.compile(
     r"(?:experience|proficiency|knowledge|familiarity|background|skilled|expertise) (?:with|in|of|using) "
     r"([a-z][a-z0-9 ,+#/-]{2,80}?)(?=[.;:()]|$)"
     r"|years of ([a-z][a-z0-9 +#/-]{2,40}?) experience", re.M)
+ROLE_WORDS = {"manager", "engineer", "developer", "director", "coordinator", "specialist", "analyst", "senior", "junior",
+              "lead", "staff", "principal", "associate", "assistant", "representative", "officer", "head", "vp",
+              "vice", "president", "supervisor", "technician", "consultant", "administrator", "intern"}
 REQUIRE_LINE = re.compile(r"require|must|experience|proficien|knowledge|familiar|skill|preferred|certif|licen", re.I)
 
 
@@ -147,9 +150,13 @@ def _phrase_items(capture: str) -> list[str]:
     return items
 
 
-def _meaningful(term: str, skip: set[str]) -> bool:
-    words = re.findall(r"[a-z0-9+#&./-]+", term.lower())
-    return bool(words) and not all(w.strip(".") in GENERIC or w in skip for w in words)
+def _meaningful(term: str, skip: set[str], title: set[str]) -> bool:
+    """False for boilerplate, the company or location, and the role itself ("Project Manager"), but a single skill
+    word from the title ("Python" in "Python Developer") stays."""
+    words = [w.strip(".") for w in re.findall(r"[a-z0-9+#&./-]+", term.lower())]
+    if not words or all(w in GENERIC or w in skip for w in words):
+        return False
+    return not (set(words) <= title and (len(words) > 1 or words[0] in ROLE_WORDS))
 
 
 def posting_terms(job: dict, prof: dict, limit: int = 15) -> list[str]:
@@ -157,14 +164,14 @@ def posting_terms(job: dict, prof: dict, limit: int = 15) -> list[str]:
     phrases after "experience with" and the like, and repeated two-word phrases."""
     text = f"{job.get('title', '')}\n{job.get('description', '')}"
     low = text.lower()
-    skip = {w for w in re.findall(r"[a-z0-9]+", f"{job.get('company', '')} {job.get('location', '')} "
-                                                 f"{job.get('title', '')}".lower())}
+    skip = set(re.findall(r"[a-z0-9]+", f"{job.get('company', '')} {job.get('location', '')}".lower()))
+    title = set(re.findall(r"[a-z0-9+#&./-]+", (job.get("title") or "").lower()))
     scores: Counter = Counter()
     shown: dict[str, str] = {}
 
     def add(term: str, points: float) -> None:
         term = _clean(term)
-        if len(re.findall(r"[A-Za-z]", term)) < 2 or not _meaningful(term, skip):
+        if len(re.findall(r"[A-Za-z]", term)) < 2 or not _meaningful(term, skip, title):
             return
         k = term.lower()
         shown.setdefault(k, term)
@@ -268,7 +275,8 @@ def routine_rules(prof: dict, jsa: str, data: str, name: str) -> str:
   `{jsa} products check "<product>"`. yes: you may say it was used, as recorded. no: answer No or leave it out.
   ask: never claim it and never deny it; put the question at the top of the report under "Questions for you",
   prepare the application, and do not submit it until {name} answers, even with a standing approval to submit.
-  Save each answer to {data}/answers.md as a line `Product <name>: yes` or `Product <name>: no`.""")
+  Save each answer to {data}/answers.md as a line `Product <name>: yes` or `Product <name>: no`. A role held only
+  for a product question is the one exception to never preparing a role twice: once the answer is there, finish it.""")
     return "\n".join(lines)
 
 

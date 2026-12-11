@@ -156,6 +156,7 @@ def test_routine_holds_unknown_products_even_with_submit_approval(home):
     text = render("morning-routine", uid)
     assert "click Submit, confirm" in text
     assert "do not submit it until" in text and "even with a standing approval to submit" in text
+    assert "exception to never preparing a role twice" in text
     assert "products check" in text and "Product <name>: yes" in text
     assert "Headline facts, strongest first: Cut invoice errors by 38%" in text and "250%" not in text
     assert "--template compact --max-pages 1" in text
@@ -205,6 +206,13 @@ def test_keywords_cli(home, tmp_path, capsys):
     res = json.loads(capsys.readouterr().out)
     assert {b["term"] for b in res["backed"]} >= {"motor controls", "data center"}
     assert "add_to_draft" not in res
+
+
+def test_keywords_keep_skill_words_from_the_title():
+    job = jobs.normalize({"title": "Senior Python Developer", "company": "X",
+                          "description": "Python Developer wanted. Experience with Python and Django."})
+    terms = {t.lower() for t in Q.posting_terms(job, _prof())}
+    assert {"python", "django"} <= terms and not {"python developer", "senior", "developer"} & terms
 
 
 # ---- links per role type ----
