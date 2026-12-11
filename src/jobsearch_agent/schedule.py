@@ -161,7 +161,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
 6. For each role, first run `{jsa} keywords --job-file <file>`: work in the backed terms where they are true and
    name the gaps plainly; never add a gap term. Then write resume.md and cover-letter.md in "{folder}/<Company - Role>/", tailored to the posting, in the
    voice of `application.writing_style`. Run `{jsa} draft-check <file> --kind resume` on resume.md and `{jsa} draft-check <file>` on everything else
-   (cover letters, answers, outreach), and fix every issue. Run `{jsa} keywords --job-file <file> --draft <resume.md>`:
+   (cover letters, answers with --kind answer, outreach), and fix every issue. Run `{jsa} keywords --job-file <file> --draft <resume.md>`:
    add each add_to_draft term where it is true, and take out any unbacked_in_draft term the resume claims. Then make PDFs:
    python3 "{root}/tools/make_pdfs.py" "{folder}" --name "{u["name"]}" --template {resume.get("template") or "classic"} --max-pages {resume.get("max_pages") or 1}
    On a page WARNING, cut the weakest bullets and run it again. If it says the page check was skipped, say so in the report.

@@ -51,6 +51,7 @@ def test_headline_warning_only_for_letters_and_outreach_that_use_none():
     warn = Q.headline_warnings("I trained 4 new hires.", prof, "other")
     assert warn and "38%" in warn[0]["problem"] and "250%" not in warn[0]["problem"]
     assert Q.headline_warnings("No numbers here.", prof, "resume") == []
+    assert Q.headline_warnings("Yes, I am authorized to work in the US.", prof, "answer") == []
     assert Q.headline_warnings("No numbers here.", _prof(facts=FACTS[2:]), "other") == []
 
 

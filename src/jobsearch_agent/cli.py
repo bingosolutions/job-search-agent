@@ -400,8 +400,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = add("draft-check", help="flag unverifiable claims in a draft")
     s.add_argument("file")
     s.add_argument("--job-file")
-    s.add_argument("--kind", choices=["resume", "other"], default="other",
-                   help="resume allows naming resume_only current employers")
+    s.add_argument("--kind", choices=["resume", "answer", "other"], default="other",
+                   help="resume allows naming resume_only current employers; answer skips the headline-fact warning")
     s.set_defaults(fn=cmd_draft_check)
 
     s = add("products", help="may a draft say the user used a product? yes, no or ask")

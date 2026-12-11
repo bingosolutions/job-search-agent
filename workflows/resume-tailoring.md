@@ -17,8 +17,8 @@
 8. **Output:**
    - Write to `<data>/materials/<company>-<role>/resume.<ext>`. Use the docx skill if available and the format is docx; otherwise write markdown.
    - Never overwrite the master resume.
-9. **Run `jsa draft-check <file> --job-file <job.json> --kind resume`** (leave out `--kind resume` for cover letters and answers). Fix every flagged item, or explain it to the user, before presenting the draft. Then run `jsa keywords --job-file <job.json> --draft <file>`: `add_to_draft` lists backed terms the draft leaves out, `unbacked_in_draft` lists gap terms it uses.
-10. **PDFs:** `python3 tools/make_pdfs.py <folder> --name "<name>" --template <application.resume.template or classic> --max-pages <application.resume.max_pages or 1>`. It warns when a resume runs over the page limit.
+9. **Run `jsa draft-check <file> --job-file <job.json> --kind resume`** (leave out `--kind resume` for cover letters, and use `--kind answer` for form answers). Fix every flagged item, or explain it to the user, before presenting the draft. Then run `jsa keywords --job-file <job.json> --draft <file>`: `add_to_draft` lists backed terms the draft leaves out, `unbacked_in_draft` lists gap terms it uses.
+10. **PDFs:** run the engine's `tools/make_pdfs.py` (the SKILL.md gives the engine path) on the folder that holds one `<Company> - <Role>` subfolder per application: `python3 <engine>/tools/make_pdfs.py <folder> --name "<name>" --template <application.resume.template or classic> --max-pages <application.resume.max_pages or 1>`. It warns when a resume runs over the page limit.
 11. **Present the result:** a short list of what changed and why, the gaps you could not address, and the file path.
 
 ## Cover letter

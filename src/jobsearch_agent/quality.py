@@ -22,9 +22,9 @@ def _key_numbers(text: str) -> set[str]:
 
 
 def headline_warnings(draft: str, prof: dict, kind: str) -> list[dict]:
-    """Warn when a cover letter or outreach draft uses none of the headline facts. Never fails the check."""
+    """Warn when a cover letter or outreach draft (kind "other") uses none of the headline facts. Never fails the check."""
     heads = headline_facts(prof)
-    if kind == "resume" or not heads:
+    if kind != "other" or not heads:
         return []
     used = _numbers(draft)
     low = draft.lower()
