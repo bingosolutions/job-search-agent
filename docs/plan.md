@@ -48,11 +48,11 @@ Each group is one PR, built in parallel worktrees and merged in order A to G. A 
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| A1 | Dry-run mode: the whole morning routine without submitting or sending (idea 24) | 0.5 | none | 🔄 #6 |
-| A2 | Pause switch: one file outside the profile stops all sending at once (idea 25) | 0.5 | none | 🔄 #6 |
-| A3 | Run log and recovery: the next run resumes unfinished forms and emails (idea 26) | 1 | none | 🔄 #6 |
-| A4 | Mailbox health: bounce rate over time lowers the daily email limit (idea 15) | 0.5 | Gmail bounce search | 🔄 #6 |
-| A5 | Email-format cache per company domain (idea 16) | 0.5 | none | 🔄 #6 |
+| A1 | Dry-run mode: the whole morning routine without submitting or sending (idea 24) | 0.5 | none | ✅ #6, 2026-12-11 |
+| A2 | Pause switch: one file outside the profile stops all sending at once (idea 25) | 0.5 | none | ✅ #6, 2026-12-11 |
+| A3 | Run log and recovery: the next run resumes unfinished forms and emails (idea 26) | 1 | none | ✅ #6, 2026-12-11 |
+| A4 | Mailbox health: bounce rate over time lowers the daily email limit (idea 15) | 0.5 | Gmail bounce search | ✅ #6, 2026-12-11 |
+| A5 | Email-format cache per company domain (idea 16) | 0.5 | none | ✅ #6, 2026-12-11 |
 
 ### Group B: funnel and strategy
 
