@@ -107,6 +107,7 @@ Deterministic work lives in Python. Judgement work lives in markdown playbooks t
 | Follow-ups | `jsa followups` (stale applications + dated next actions); `jsa nudges` (outreach emails due a nudge) | `workflows/follow-ups.md` |
 | Thank-you queue, referrals | `jsa thanks add/list/approve/mark-sent`, `jsa referrals add/list` | `workflows/follow-ups.md` |
 | Reporting / history | `jsa report`, `history.jsonl` of every run | — |
+| Funnel and strategy | `jsa funnel` (reply and interview rates by split, no-reply warnings), `jsa variant pick`, fit-first score adjustment | `weekly-strategy` task proposes profile changes ([funnel.md](funnel.md)) |
 | Scheduling | `jsa schedule render` (self-contained prompts per task type) | `workflows/scheduled-search.md` |
 
 Nothing in Layer 1 names an industry, title, place, employer or salary. Domain logic, such as "large-employer cap", "desk-heavy penalty", "clearance" or "license required", is expressed as **profile-configured criteria, caps and hard filters**. See `docs/configuration.md`.

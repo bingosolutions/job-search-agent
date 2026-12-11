@@ -66,6 +66,10 @@ def validate(profile: dict) -> list[str]:
             if fid not in fact_ids:
                 errors.append(f"background/positions: '{pos['title']}' references unknown fact '{fid}'")
 
+    variant_ids = [v["id"] for v in profile.get("application", {}).get("variants", [])]
+    if len(set(variant_ids)) < len(variant_ids):
+        errors.append("application/variants: ids must be unique")
+
     crit = profile["evaluation"]["criteria"]
     if sum(c["weight"] for c in crit) <= 0:
         errors.append("evaluation/criteria: weights must sum to more than 0")

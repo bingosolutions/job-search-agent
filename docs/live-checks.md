@@ -13,6 +13,10 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 - LinkedIn people search: the Connections (1st) and Current company filters narrow results to 1st-degree connections who work there.
 - LinkedIn message to a 1st-degree connection sends from their profile's Message button (referral asks, LinkedIn thank-you rows).
 
+## Funnel and strategy
+- Morning-run tracker notes start with "Applied", "Interview:", "Replied:" and "Rejected", and the channel and cover_letter columns get filled, so `jsa funnel` counts them.
+- A local `weekly-strategy` task writes `reports/<date>-strategy.md` and leaves `profile.yaml` unchanged.
+
 ## Visibility (Group F)
 - The scheduled run has a notification tool (such as a push notification) and sends the `jsa summary --short` line.
 - The morning report uses the "## " section headings, so the page and summary find "Needs your reply" and "Needs you first".

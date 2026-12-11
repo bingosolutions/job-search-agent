@@ -21,6 +21,7 @@ Scheduled runs are unattended, so they can't ask for approval. They may also run
 | `deadline-check` | Engine | Flags tracked postings with deadlines in the next 3 days |
 | `inbox-check` | Email connector (read-only) | Updates tracker statuses from recruiter and ATS emails |
 | `weekly-report` | Engine | Saves the pipeline report with a recommended focus |
+| `weekly-strategy` | Engine | Runs `funnel --save`, compares groups, writes `reports/<date>-strategy.md` with proposed profile changes; never edits the profile |
 | `morning-routine` | Engine, Claude in Chrome, the personal mailbox signed in | Picks the day's roles, applies, does LinkedIn and email outreach to the recruiter and hiring manager, records answers; acts only on `permissions.standing_approvals` |
 
 ## Not supported unattended
