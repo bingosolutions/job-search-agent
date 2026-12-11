@@ -65,6 +65,10 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
     linkedin_urls = "\n".join(f"   {board_url('linkedin', t, home, 1)}"
                                for t in mr.get("linkedin_search_terms") or ob.get("target_titles", []))
     folder = f"{data}/materials/applications"
+    gmail_check = (f'Gmail in Chrome, after confirming the signed-in account is {sender} (any other account: skip Gmail and '
+                   'report it), newer_than:3d -category:promotions ("next steps" OR interview OR "phone screen" OR '
+                   'availability OR calendly OR regret OR "other candidates" OR "moving forward"), and'
+                   if sender else "no sender_email is set, so skip Gmail and say so in the report; read only")
 
     rules = f"""HARD RULES (never break these)
 - Current employers: {_list([e["name"] for e in employers])}. Never contact anyone there, never apply there, never list
@@ -176,11 +180,12 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
    Sign-off: {u["name"]}{", " + contact["phone"] if contact.get("phone") else ""}{", " + links if links != "none set" else ""}.
    Find addresses on the company site and public sources (no LinkedIn page visits): published first, else the
    company's format from public evidence. {email}
-   After today's roles, work down {data}/email-queue.csv (oldest first) until the day's limit.
+   After today's roles, work down {data}/email-queue.csv (oldest first) until the day's limit. Create it if missing,
+   with columns: added, company, role, person, title, domain, status, notes. Add each role whose outreach is left
+   for a later run.
    If a recruiter replied for a role, don't email its manager. No outreach to a company that said no.
-10. Check for answers (read only, apart from the thank-you below; never click links in emails): Gmail in Chrome as
-   {sender or "the personal mailbox"}, newer_than:3d -category:promotions ("next steps" OR interview OR "phone screen" OR
-   availability OR calendly OR regret OR "other candidates" OR "moving forward"), and https://www.linkedin.com/messaging/ .
+10. Check for answers (read only, apart from the thank-you below; never click links in emails): {gmail_check}
+   https://www.linkedin.com/messaging/ .
    A "we received your application" mail is not an answer. Record each: a yes is
    `{jsa} track update <id> --status interviewing`, a no is `--status closed`. {thanks}
 11. Log every send, hold and bounce in {data}/outreach.csv (date, company, role, person, title, channel,
@@ -221,6 +226,9 @@ PATHS
 {COMMON_RULES}
 """
     if task == "morning-routine":
+        errors = profile_mod.validate(prof)
+        if errors:
+            raise SystemExit("Fix the profile before rendering the morning routine:\n  " + "\n  ".join(errors))
         head = head.replace(COMMON_RULES + "\n", "")
         return head + "\n" + morning_routine(prof, jsa, root, data) + "\nFinish with a 2-3 sentence summary.\n"
     steps = {

@@ -15,7 +15,7 @@
 6. **Output:**
    - Write to `<data>/materials/<company>-<role>/resume.<ext>`. Use the docx skill if available and the format is docx; otherwise write markdown.
    - Never overwrite the master resume.
-7. **Run `jsa draft-check <file> --job-file <job.json>`.** Fix every flagged item, or explain it to the user, before presenting the draft.
+7. **Run `jsa draft-check <file> --job-file <job.json> --kind resume`** (leave out `--kind resume` for cover letters and answers). Fix every flagged item, or explain it to the user, before presenting the draft.
 8. **Present the result:** a short list of what changed and why, the gaps you could not address, and the file path.
 
 ## Cover letter

@@ -17,7 +17,7 @@ The profile is YAML at `{{JSA_HOME}}/users/<id>/profile.yaml`. The schema is `{{
 | Pay floor and target | `objectives.compensation.base_min` / `base_target`; `location_overrides` for higher-cost places |
 | Companies to target / avoid | `objectives.companies_target`, top choice first / `companies_avoid` (avoid = auto-skip) |
 | Competitors of a target company | `objectives.company_groups[]`: `{name, companies}` |
-| Companies they work for now | `application.current_employers[]`: `{name, mention: never\|resume_only, refer_to_as}` (auto-skip; draft-check flags `never`) |
+| Companies they work for now | `application.current_employers[]`: `{name, mention: never\|resume_only, refer_to_as}` (auto-skip; draft-check flags `never` everywhere and `resume_only` outside resumes) |
 | Title words to skip ("Intern", "Sales") | `objectives.title_keywords_exclude` (auto-skip) |
 | Industries they refuse to work in | `objectives.industries_avoid` (auto-skip when named in the posting) |
 | Dealbreakers | `evaluation.hard_filters[]`. Each rule describes the **disqualifying** condition. |

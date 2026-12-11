@@ -77,7 +77,7 @@ def test_current_employer_is_never_a_match_or_named(home):
 @pytest.mark.parametrize("location,scope,fit", [
     ("Remote (US)", None, 1.0), ("Remote (US/Canada)", None, 1.0), ("Remote - US - East", None, 1.0),
     ("Remote, United States - CA, NY", None, 1.0), ("Remote - California", None, 0.0), ("Ontario - Remote", None, 0.0),
-    ("Remote (UK)", "UK", 1.0), ("Remote - USA", "UK", 0.0),
+    ("Remote (UK)", "UK", 1.0), ("Remote - USA", "UK", 0.0), ("Remote - Latin America", None, 0.0),
 ])
 def test_remote_fit_follows_the_remote_scope(location, scope, fit):
     from jobsearch_agent.evaluate import _remote_fit
@@ -88,3 +88,22 @@ def test_remote_fit_follows_the_remote_scope(location, scope, fit):
 def test_morning_linkedin_searches_carry_the_home_location(home):
     uid = install_example("new-grad-marketing")
     assert "linkedin.com/jobs/search/?keywords=Marketing+Coordinator&location=Chicago&f_TPR=r86400" in render("morning-routine", uid)
+
+
+def test_remote_scope_defaults_to_the_home_country():
+    from jobsearch_agent.evaluate import _remote_fit
+    job = {"location": "Remote (Germany)", "work_arrangement": "remote"}
+    assert _remote_fit(job, {"name": "Remote"}, "Germany") == 1.0
+    assert _remote_fit(job, {"name": "Remote"}) == 0.0
+
+
+def test_morning_routine_refuses_an_invalid_profile(home):
+    uid = install_example("new-grad-marketing")
+    _edit(uid, lambda p: p["permissions"].__setitem__("standing_approvals", ["email_outreach"]))
+    with pytest.raises(SystemExit, match="sender_email"):
+        render("morning-routine", uid)
+
+
+def test_morning_routine_skips_gmail_without_a_sender(home):
+    uid = install_example("new-grad-marketing")
+    assert "skip Gmail" in render("morning-routine", uid)

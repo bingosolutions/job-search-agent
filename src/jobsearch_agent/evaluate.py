@@ -110,12 +110,12 @@ def c_content(job, prof):
     return score, "; ".join(parts) or "no preferred-work keywords found"
 
 
-_US_WORDS = {"us", "usa", "u s", "united states", "america", "amer", "americas", "north america", "na", "nationwide"}
+_US_WORDS = {"us", "usa", "u s", "united states", "americas", "north america", "na", "nationwide"}
 _ANYWHERE = {"anywhere", "global", "worldwide"}
 _FILLER = re.compile(r"\b(remote|friendly|first|eligible|travel|required|option|optional|fully|100|based|only|or|and|in|the|within|hybrid|work|from|home)\b")
 
 
-def _remote_fit(job, loc):
+def _remote_fit(job, loc, home_country=None):
     """How well a job fits a 'Remote' target: 1 open to the candidate, 0.5 unclear, 0 remote somewhere else.
 
     A posting that says "Remote" but ties it to another place ("Remote - California", "Ontario - Remote")
@@ -125,9 +125,9 @@ def _remote_fit(job, loc):
     flagged = job.get("work_arrangement") == "remote"
     if not jl:
         return 1.0 if flagged else 0.0
-    scope = (loc.get("remote_scope") or "US").lower().replace(".", " ").strip()
+    scope = (loc.get("remote_scope") or home_country or "US").lower().replace(".", " ").strip()
     ok = _ANYWHERE | {scope} | {a.lower().replace(".", " ").strip() for a in loc.get("aliases", [])}
-    if scope in ("us", "usa", "united states"):
+    if scope in ("us", "usa", "u s a", "united states", "united states of america"):
         ok |= _US_WORDS
     best = 0.0
     for seg in re.split(r"[;|]|\bor\b", jl):
@@ -142,12 +142,12 @@ def _remote_fit(job, loc):
     return best
 
 
-def _location_hit(job, loc):
+def _location_hit(job, loc, home_country=None):
     """Return 0..1: how well the job's location matches this target location."""
     jl = (job.get("location") or "").lower()
     names = [loc["name"]] + loc.get("aliases", [])
     if loc["name"].lower() == "remote":
-        return _remote_fit(job, loc)
+        return _remote_fit(job, loc, home_country)
     return 1.0 if any(n.lower() in jl for n in names if n) else 0.0
 
 
@@ -160,7 +160,7 @@ def c_location(job, prof):
     weights = {"primary": 1.0, "secondary": 0.75, "acceptable": 0.5}
     best = None
     for loc in locs:
-        fit = _location_hit(job, loc)
+        fit = _location_hit(job, loc, (prof["user"].get("location") or {}).get("country"))
         if fit:
             w = weights.get(loc.get("priority", "acceptable"), 0.5) * fit
             if best is None or w > best[0]:
