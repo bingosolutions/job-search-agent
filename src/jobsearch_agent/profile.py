@@ -66,6 +66,10 @@ def validate(profile: dict) -> list[str]:
             if fid not in fact_ids:
                 errors.append(f"background/positions: '{pos['title']}' references unknown fact '{fid}'")
 
+    variant_ids = [v["id"] for v in profile.get("application", {}).get("variants", [])]
+    if len(set(variant_ids)) < len(variant_ids):
+        errors.append("application/variants: ids must be unique")
+
     crit = profile["evaluation"]["criteria"]
     if sum(c["weight"] for c in crit) <= 0:
         errors.append("evaluation/criteria: weights must sum to more than 0")
@@ -74,7 +78,7 @@ def validate(profile: dict) -> list[str]:
             errors.append(f"evaluation/criteria: custom criterion '{c['id']}' needs positive_signals or negative_signals")
 
     standing = profile["permissions"].get("standing_approvals", [])
-    if set(standing) & {"email_outreach", "rejection_thank_you"} and \
+    if set(standing) & {"email_outreach", "rejection_thank_you", "follow_up_email"} and \
             not profile.get("automation", {}).get("morning_routine", {}).get("sender_email"):
         errors.append("automation/morning_routine: standing email approvals need sender_email")
 

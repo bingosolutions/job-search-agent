@@ -11,6 +11,7 @@ The agent can run unattended searches and checks when your Claude environment su
 | `deadline-check` | Flags tracked postings with deadlines in the next 3 days | Engine |
 | `inbox-check` | Reads job email **read-only** and updates tracker statuses (interview, rejection, confirmation) | An email connector (e.g. Gmail) authorized in your Claude app |
 | `weekly-report` | Saves a pipeline report with a recommended focus | Engine |
+| `weekly-strategy` | Compares reply rates across the funnel and proposes profile changes for you to approve; see [funnel.md](funnel.md) | Engine |
 
 Task names describe the job, not the cadence. Any task can be scheduled at any interval; for example, `daily-search` can run weekly.
 

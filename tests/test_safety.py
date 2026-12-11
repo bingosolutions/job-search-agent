@@ -7,7 +7,8 @@ from conftest import install_example, run_cli
 from jobsearch_agent import paths, profile as P, safety
 from jobsearch_agent.schedule import render
 
-ALL = ["submit_clean_applications", "email_outreach", "linkedin_outreach", "rejection_thank_you"]
+ALL = json.loads((paths.SCHEMA_DIR / "user-profile.schema.json").read_text())[
+    "properties"]["permissions"]["properties"]["standing_approvals"]["items"]["enum"]
 
 
 def _approve_all(uid):
@@ -23,7 +24,7 @@ def test_dry_run_acts_on_nothing_even_with_every_approval(home):
     uid = install_example("new-grad-marketing")
     _approve_all(uid)
     text = render("morning-routine", uid, dry_run=True)
-    assert text.count("Not pre-approved") == 4
+    assert text.count("Not pre-approved") >= len(ALL)
     assert "click Submit, confirm" not in text and "Send each a connection request" not in text
     data = str(paths.user_dir(uid))
     assert "# DRY RUN" in text and f"{data}/dry-run/<YYYY-MM-DD>-morning.md" in text

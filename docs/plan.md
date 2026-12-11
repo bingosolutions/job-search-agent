@@ -58,11 +58,11 @@ Each group is one PR, built in parallel worktrees and merged in order A to G. A 
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| B1 | Funnel report: applied, replied, interviewed by role type, company group, channel, cover letter, contact (idea 1) | 1 | none | ⬜ |
-| B2 | Weekly strategy review task that proposes profile changes for approval (idea 2) | 0.5 | none | ⬜ |
-| B3 | Variant testing for cover-letter openings and outreach styles (idea 3) | 0.5 | none | ⬜ |
-| B4 | Fit-first ranking from reply rates (idea 4) | 0.5 | none | ⬜ |
-| B5 | No-interview check: flag a group after N applications with no replies (idea 5) | 0.5 | none | ⬜ |
+| B1 | Funnel report: applied, replied, interviewed by role type, company group, channel, cover letter, contact (idea 1) | 1 | none | ✅ #8, 2026-12-11 |
+| B2 | Weekly strategy review task that proposes profile changes for approval (idea 2) | 0.5 | none | ✅ #8, 2026-12-11 |
+| B3 | Variant testing for cover-letter openings and outreach styles (idea 3) | 0.5 | none | ✅ #8, 2026-12-11 |
+| B4 | Fit-first ranking from reply rates (idea 4) | 0.5 | none | ✅ #8, 2026-12-11 |
+| B5 | No-interview check: flag a group after N applications with no replies (idea 5) | 0.5 | none | ✅ #8, 2026-12-11 |
 
 ### Group C: application quality
 
@@ -79,35 +79,35 @@ Each group is one PR, built in parallel worktrees and merged in order A to G. A 
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| D1 | Follow-up timing: a nudge after N days, then stop (idea 12) | 0.5 | none | ⬜ |
-| D2 | Pre-approved thank-you queue (idea 13) | 0.5 | LinkedIn message | ⬜ |
-| D3 | Referral finder: 1st-degree connections at the company, referral ask drafted (idea 14) | 0.5 | LinkedIn connections | ⬜ |
+| D1 | Follow-up timing: a nudge after N days, then stop (idea 12) | 0.5 | none | ✅ #5, 2026-12-11 |
+| D2 | Pre-approved thank-you queue (idea 13) | 0.5 | LinkedIn message | ✅ #5, 2026-12-11 |
+| D3 | Referral finder: 1st-degree connections at the company, referral ask drafted (idea 14) | 0.5 | LinkedIn connections | ✅ #5, 2026-12-11 |
 
 ### Group E: interviews and offers
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| E1 | Interview prep brief when a yes arrives (idea 17) | 0.5 | none | ⬜ |
-| E2 | Scheduling helper: time offers from availability windows in the profile, no calendar connector (idea 18) | 0.5 | none | ⬜ |
-| E3 | Offer comparison (idea 19) | 0.5 | none | ⬜ |
-| E4 | Salary research per role for pay questions (idea 20) | 0.5 | Web search | ⬜ |
+| E1 | Interview prep brief when a yes arrives (idea 17) | 0.5 | none | ✅ #7, 2026-12-11 |
+| E2 | Scheduling helper: time offers from availability windows in the profile, no calendar connector (idea 18) | 0.5 | none | ✅ #7, 2026-12-11 |
+| E3 | Offer comparison (idea 19) | 0.5 | none | ✅ #7, 2026-12-11 |
+| E4 | Salary research per role for pay questions (idea 20) | 0.5 | Web search | ✅ #7, 2026-12-11 |
 
 ### Group F: visibility
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| F1 | Private pipeline page as a local HTML file (idea 21) | 0.5 | Browser render | ⬜ |
-| F2 | Phone summary: short morning notification (idea 22) | 0.25 | Notification | ⬜ |
-| F3 | Answer-everything page: all open questions in one form, imported to the answers file (idea 23) | 0.5 | Browser render | ⬜ |
+| F1 | Private pipeline page as a local HTML file (idea 21) | 0.5 | Browser render | ✅ #3, 2026-12-11 |
+| F2 | Phone summary: short morning notification (idea 22) | 0.25 | Notification | ✅ #3, 2026-12-11 |
+| F3 | Answer-everything page: all open questions in one form, imported to the answers file (idea 23) | 0.5 | Browser render | ✅ #3, 2026-12-11 |
 
 ### Group G: operations
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| G1 | Live-check runner for `docs/live-checks.md` (idea 27) | 0.5 | Forms, Gmail, LinkedIn | ⬜ |
-| G2 | Importer from an existing setup, run only as a dry run into a preview folder (idea 28) | 1 | none | ⬜ |
-| G3 | Multi-user: list users, render every user's routine (idea 29) | 0.25 | none | ⬜ |
-| G4 | Bingo product docs: client setup guide and offer one-pager, no pricing (idea 30) | 0.25 | none | ⬜ |
+| G1 | Live-check runner for `docs/live-checks.md` (idea 27) | 0.5 | Forms, Gmail, LinkedIn | ✅ #9, 2026-12-11 |
+| G2 | Importer from an existing setup, run only as a dry run into a preview folder (idea 28) | 1 | none | ✅ #9, 2026-12-11 |
+| G3 | Multi-user: list users, render every user's routine (idea 29) | 0.25 | none | ✅ #9, 2026-12-11 |
+| G4 | Bingo product docs: client setup guide and offer one-pager, no pricing (idea 30) | 0.25 | none | ✅ #9, 2026-12-11 |
 
 ## Phase 4: Hand off
 

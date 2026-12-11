@@ -18,7 +18,18 @@ After setup, render your routine and paste it into a new local scheduled task in
 ```bash
 python jsa.py --user <id> schedule render morning-routine --out morning-routine.txt
 ```
-It needs Claude in Chrome, with you signed in to LinkedIn and to the personal mailbox it sends from. Every morning it writes `reports/<date>-morning.md`: who answered, questions for you, what was submitted, what needs you, and the outreach sent, held and bounced. Limits live in `automation.morning_routine` in your profile.
+It needs Claude in Chrome, with you signed in to LinkedIn and to the personal mailbox it sends from. Every morning it writes `reports/<date>-morning.md`: who answered, questions for you, what was submitted, what needs you, and the outreach sent, held and bounced. Limits live in `automation.morning_routine` in your profile. It also nudges unanswered outreach emails, asks 1st-degree connections for referrals, and sends the thank-you notes you wrote and approved with `jsa thanks` ([workflows/follow-ups.md](workflows/follow-ups.md)).
+
+`jsa funnel` shows which role types, company groups, channels and outreach get replies, and warns when one gets none; the `weekly-strategy` task turns it into proposed profile changes. See [docs/funnel.md](docs/funnel.md).
+
+Each run also refreshes a private local page, `pipeline.html` in your data folder (`jsa page`), with every role by status, its outreach and replies, and what needs you. It ends with one short phone notification from `jsa summary --short`, following `automation.notify`. Form questions it could not answer collect in one form: `jsa questions page` writes `questions.html`; fill it in, download the answers, and run `jsa questions import <file>` to add them to `answers.md` for the next run.
+
+## Operations
+- `jsa users`: every user in the data folder, with profile status and scheduled tasks.
+- `jsa schedule render morning-routine --all --out-dir <folder>`: one routine per approved user.
+- `jsa live-checks render --out <file>`: a prompt for a supervised, read-only session that walks through [docs/live-checks.md](docs/live-checks.md) and records pass or fail per check.
+- `jsa import --from-dir <old folder> --out <preview folder>`: reads an older setup and writes the new-format files and an import report into the preview folder only.
+- Setting it up for a client: [docs/bingo/client-setup.md](docs/bingo/client-setup.md). The one-page offer: [docs/bingo/offer.md](docs/bingo/offer.md).
 
 ## How it works
 ```
@@ -27,7 +38,7 @@ It needs Claude in Chrome, with you signed in to LinkedIn and to the personal ma
                                                                               │
                                      jsa engine (discover · evaluate · track · report · schedule)
 ```
-- **Layer 1, core engine:** a small Python CLI (`jsa`) plus workflow playbooks. It handles discovery from public ATS boards (Greenhouse, Lever, Ashby, SmartRecruiters), explainable scoring, deduplicated tracking, follow-ups, reports, a check for invented claims in drafts, and scheduled-task prompts.
+- **Layer 1, core engine:** a small Python CLI (`jsa`) plus workflow playbooks. It handles discovery from public ATS boards (Greenhouse, Lever, Ashby, SmartRecruiters), explainable scoring, deduplicated tracking, follow-ups, reports, a check for invented claims in drafts, interview prep briefs, interview times from your availability windows, offer comparison, a pay-range cache, and scheduled-task prompts.
 - **Layer 2, user configuration:** one schema-validated YAML profile per user. It's created by the onboarding interview, editable by hand, and versioned with a changelog and a re-approval step.
 - **Layer 3, execution:** a personal skill generated from a generic template. It contains *paths only* and reads your live profile on every run, so on-demand use and scheduled runs share the same engine and data.
 
@@ -60,7 +71,8 @@ Details: [docs/installation.md](docs/installation.md) · [docs/configuration.md]
 ```
 jsa.py                    run the engine without installing (skills call this)
 src/jobsearch_agent/      core engine: profile, jobs, evaluate, discover, tracker, report,
-                          draftcheck, links, extract, skillgen, schedule, cli
+                          draftcheck, links, extract, skillgen, schedule, pages, cli,
+                          funnel, interviews, livechecks, importer
 schemas/                  user-profile, job and tracker-row JSON Schemas
 onboarding/               the onboarding skill: SKILL.md, interview framework, profile mapping
 skills/job-search/        generic personal-skill template (SKILL.md.tmpl)
@@ -72,7 +84,7 @@ configuration/            annotated example profile and integrations config
 examples/                 six hypothetical users across very different careers
 tests/                    onboarding, profile validation, industry-agnostic, engine, privacy
 docs/                     architecture, installation, configuration, scheduling, integrations,
-                          safety, testing
+                          safety, testing; bingo/ for client setup and the offer
 ```
 
 ## Requirements
