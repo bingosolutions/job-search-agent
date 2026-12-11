@@ -155,10 +155,10 @@ def _words(text: str) -> set[str]:
 
 
 def matching_facts(prof: dict, job_text: str, limit: int = 8) -> list[dict]:
-    """Verified facts only, those sharing the most words with the posting first."""
+    """Verified facts that share words with the posting, most shared first."""
     words = _words(job_text)
-    facts = [f for f in prof["background"].get("facts", []) if f.get("verified")]
-    return sorted(facts, key=lambda f: -len(_words(f["text"]) & words))[:limit]
+    scored = [(len(_words(f["text"]) & words), f) for f in prof["background"].get("facts", []) if f.get("verified")]
+    return [f for n, f in sorted(scored, key=lambda x: -x[0]) if n][:limit]
 
 
 def prep_markdown(prof: dict, row: dict, job: dict | None, cached_salary: dict | None) -> str:
@@ -199,7 +199,7 @@ def prep_markdown(prof: dict, row: dict, job: dict | None, cached_salary: dict |
         *(f"  > {ln}" for ln in posting.splitlines() if ln.strip()),
         "",
         "## Your matching verified facts",
-        *([f"- {f['text']} ({f['id']})" for f in facts] or ["- None verified yet: ask before claiming anything."]),
+        *([f"- {f['text']} ({f['id']})" for f in facts] or ["- None match the posting: pick from the verified facts in the profile."]),
         "",
         "## Likely questions",
         "- Tell me about yourself: outline from the facts above.",

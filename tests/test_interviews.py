@@ -21,7 +21,7 @@ def _edit(uid, change):
 
 def _tracked(uid, tmp_path, **job):
     job = {"title": "Marketing Coordinator", "company": "Brightleaf Foods", "location": "Chicago, IL",
-           "url": "https://jobs.example.com/brightleaf/1", "description": "Plan social media campaigns and events.",
+           "url": "https://jobs.example.com/brightleaf/1", "description": "Plan Instagram and social media campaigns and events.",
            **job}
     jobs_dir = paths.user_dir(uid) / "materials" / "jobs"
     jobs_dir.mkdir(parents=True, exist_ok=True)
@@ -126,8 +126,9 @@ def test_prep_scaffold_uses_row_job_verified_facts_and_salary(home, tmp_path, ca
     path = paths.user_dir(uid) / "reports" / "prep" / "brightleaf-foods-marketing-coordinator.md"
     text = path.read_text()
     assert "# Interview prep: Marketing Coordinator at Brightleaf Foods" in text
-    assert "Plan social media campaigns" in text and "48,000-58,000" in text and I.TODO in text
-    assert "Grew Instagram followers 35%" in text and "product launch event" not in text  # verified facts only
+    assert "Plan Instagram and social media" in text and "48,000-58,000" in text and I.TODO in text
+    assert "Grew Instagram followers 35%" in text  # shares "instagram" with the posting
+    assert "product launch event" not in text and "team of 4 writers" not in text  # unverified; no overlap
     path.write_text("filled in")
     run_cli("--user", uid, "prep", "scaffold", row["id"])
     assert path.read_text() == "filled in" and "Kept" in capsys.readouterr().out
