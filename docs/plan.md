@@ -58,11 +58,11 @@ Each group is one PR, built in parallel worktrees and merged in order A to G. A 
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| B1 | Funnel report: applied, replied, interviewed by role type, company group, channel, cover letter, contact (idea 1) | 1 | none | 🔄 |
-| B2 | Weekly strategy review task that proposes profile changes for approval (idea 2) | 0.5 | none | 🔄 |
-| B3 | Variant testing for cover-letter openings and outreach styles (idea 3) | 0.5 | none | 🔄 |
-| B4 | Fit-first ranking from reply rates (idea 4) | 0.5 | none | 🔄 |
-| B5 | No-interview check: flag a group after N applications with no replies (idea 5) | 0.5 | none | 🔄 |
+| B1 | Funnel report: applied, replied, interviewed by role type, company group, channel, cover letter, contact (idea 1) | 1 | none | 🔄 #8 |
+| B2 | Weekly strategy review task that proposes profile changes for approval (idea 2) | 0.5 | none | 🔄 #8 |
+| B3 | Variant testing for cover-letter openings and outreach styles (idea 3) | 0.5 | none | 🔄 #8 |
+| B4 | Fit-first ranking from reply rates (idea 4) | 0.5 | none | 🔄 #8 |
+| B5 | No-interview check: flag a group after N applications with no replies (idea 5) | 0.5 | none | 🔄 #8 |
 
 ### Group C: application quality
 
