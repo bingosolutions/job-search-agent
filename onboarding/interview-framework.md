@@ -103,6 +103,7 @@ This is a map, not a script. Ask what this person needs, in this order, and skip
 - **Demographic and EEO questions:** decline (default), ask each time, or use stored answers.
 - **Follow-up cadence:** days after applying, days after an interview, the maximum number of follow-ups.
 - **Interview prep depth** (brief, standard, deep), plus extras like a salary benchmark, commute check, or cost-of-living comparison.
+- **Interview times:** the weekday hours they can usually take a call or interview, and their time zone. These go in `user.availability.windows` and `user.availability.timezone`; the agent offers only these times and never reads a calendar.
 
 ## G. Permissions and automation
 - **Browser tools.** If available, may the agent prefill application forms?

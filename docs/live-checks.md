@@ -8,6 +8,15 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 - Gmail compose in Chrome: To, Subject and Body read back correctly with JavaScript before Send.
 - The LinkedIn jobs tracker still offers Saved, "...", Change stage, Applied.
 
+## Funnel and strategy
+- Morning-run tracker notes start with "Applied", "Interview:", "Replied:" and "Rejected", and the channel and cover_letter columns get filled, so `jsa funnel` counts them.
+- A local `weekly-strategy` task writes `reports/<date>-strategy.md` and leaves `profile.yaml` unchanged.
+
+## Visibility (Group F)
+- The scheduled run has a notification tool (such as a push notification) and sends the `jsa summary --short` line.
+- The morning report uses the "## " section headings, so the page and summary find "Needs your reply" and "Needs you first".
+- `questions.html` opened as a file:// page downloads the answers JSON in Chrome and Safari (checked only when served from localhost).
+
 ## Tools
 - `tools/email_check.py`: `dig` is installed and returns MX records.
 - `tools/make_pdfs.py`: Chrome prints the PDFs headless at `CHROME_PATH` or the default macOS path.
@@ -15,3 +24,7 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 ## Group C: application quality
 - `tools/make_pdfs.py --template modern` and `--template compact` print as intended in Chrome, and a long resume gets the page WARNING when pypdf is installed for the `python3` the routine runs (otherwise it reports the check as skipped).
 - In a real morning run, a product on neither `products_used` list ends up under "Questions for you" and its application is held, not submitted.
+
+## Interviews and offers
+- Web search in a morning run returns pay ranges with source URLs for `jsa salary set`.
+- The morning run writes a prep brief and a drafted reply with `jsa slots` times for a real yes, and sends nothing.
