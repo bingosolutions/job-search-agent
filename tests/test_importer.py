@@ -76,6 +76,8 @@ def test_csvs_use_the_new_columns(preview):
     assert outreach[1]["address or link"] == "sam@initech.example"
     assert outreach[1]["status"] == "bounced"
     assert outreach[1]["notes"] == "id: t-02b; reply: no"  # a tracker id is kept, not dropped as a row number
+    assert outreach[0]["status"] == "sent"  # blank, with a contact date
+    assert outreach[0]["channel"] == "linkedin" and outreach[1]["channel"] == "email"
     queue = _rows(out / "email-queue.csv")
     assert list(queue[0]) == importer.QUEUE_COLUMNS
     assert queue[0]["added"] == "2026-01-07" and queue[0]["person"] == "Lee Example"
@@ -125,3 +127,35 @@ def test_address_is_split_into_profile_fields():
         "employer": "Acme", "street": "1 Main St", "city": "Springfield", "region": "IL", "postal_code": "62701"}
     assert importer._address("Acme", "1 Main St, Suite 200, Springfield, IL 62701")["street"] == "1 Main St, Suite 200"
     assert importer._address("Acme", "Building 4, North campus") == {"employer": "Acme", "street": "Building 4, North campus"}
+
+
+def _old_row(**kw):
+    base = {"company": "Acme", "date": "2026-01-05", "role": "AE", "person": "Pat", "title": "", "channel": "",
+            "address or link": "", "status": "", "notes": ""}
+    return {**base, **kw}
+
+
+@pytest.mark.parametrize("old,new", [("waiting", "sent"), ("yes", "replied"), ("No", "no"), ("bounced", "bounced")])
+def test_old_statuses_translate(old, new):
+    rows, unknown = importer.outreach_rows(_old_row(status=old), {})
+    assert rows[0]["status"] == new and unknown is None
+
+
+def test_unknown_status_is_kept_and_reported():
+    rows, unknown = importer.outreach_rows(_old_row(status="ghosted"), {})
+    assert rows[0]["status"] == "ghosted" and unknown == "ghosted"
+
+
+def test_email_channel_only_with_an_email_address():
+    rows, _ = importer.outreach_rows(_old_row(channel="LinkedIn connection note + email",
+                                              **{"address or link": "https://www.linkedin.com/in/pat"}), {})
+    assert rows[0]["channel"] == "linkedin" and "channel was: LinkedIn connection note + email" in rows[0]["notes"]
+    rows, _ = importer.outreach_rows(_old_row(channel="email: manager", **{"address or link": "pat@acme.example"}), {})
+    assert rows[0]["channel"] == "email"
+
+
+def test_followups_already_sent_become_nudges():
+    rows, _ = importer.outreach_rows(_old_row(status="waiting", channel="email", **{"address or link": "pat@acme.example"}),
+                                     {"followups_sent": "2", "last_followup_date": "2026-01-20"})
+    assert [r["status"] for r in rows] == ["sent", "nudge", "nudge"]
+    assert rows[1]["date"] == "2026-01-20"

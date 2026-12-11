@@ -46,6 +46,14 @@ QUEUE_SOURCES = {
     "notes": ["notes", "note"],
 }
 ROW_NUMBER_COLUMNS = {"n", "#", "id", "row"}
+# Old outreach status words -> the six outreach.csv statuses (outreach.OUTREACH_STATUSES). Anything else is kept as
+# is and reported: `jsa nudges` never nudges a thread with an unknown status.
+OLD_STATUS = {"sent": "sent", "waiting": "sent", "pending": "sent", "contacted": "sent", "no reply": "sent",
+              "nudge": "nudge", "followed up": "nudge", "held": "held", "draft": "held", "drafted": "held",
+              "bounced": "bounced", "bounce": "bounced", "replied": "replied", "yes": "replied", "reply": "replied",
+              "interested": "replied", "no": "no", "declined": "no", "rejected": "no", "not interested": "no"}
+FOLLOWUP_COUNT = ("followups_sent", "followups", "nudges_sent")
+FOLLOWUP_DATE = ("last_followup_date", "last_followup", "last_nudge")
 OUTPUTS = ("profile-additions.yaml", "outreach.csv", "email-queue.csv", "import-report.md")
 
 # Sections whose bullets are rules or logs, not form answers.
@@ -198,7 +206,41 @@ def parse_answers(text: str) -> tuple[dict, list[str]]:
     return additions, unmapped
 
 
-def convert_csv(path: Path, columns: list[str], sources: dict[str, list[str]]) -> tuple[list[dict], dict]:
+def _old(row: dict, names: tuple[str, ...]) -> str:
+    by_norm = {_norm(k): (v or "").strip() for k, v in row.items() if k}
+    return next((by_norm[_norm(n)] for n in names if by_norm.get(_norm(n))), "")
+
+
+def outreach_rows(new: dict, old: dict) -> tuple[list[dict], str | None]:
+    """One old outreach row as rows `jsa nudges` can read, plus the old status if it has no translation.
+
+    The channel becomes "email" only when the address is an email address, so nothing is emailed to a profile link.
+    Follow-ups the old setup already sent become nudge rows, so max_followups still counts them.
+    """
+    word = new["status"].lower()
+    unknown = None
+    if word in OLD_STATUS:
+        new["status"] = OLD_STATUS[word]
+    elif not word:
+        new["status"] = "sent" if new["date"] else "held"
+    else:
+        unknown = new["status"]
+    channel, addr = new["channel"], new["address or link"]
+    if "@" in addr and "linkedin" not in addr.lower() and (not channel or "email" in channel.lower()):
+        new["channel"] = "email"
+    elif "linkedin" in channel.lower() or "linkedin" in addr.lower():
+        new["channel"] = "linkedin"
+    if new["channel"] != channel and channel:
+        new["notes"] = "; ".join(n for n in [new["notes"], f"channel was: {channel}"] if n)
+    count = _old(old, FOLLOWUP_COUNT)
+    rows = [new]
+    if count.isdigit() and new["status"] in ("sent", "replied", "no"):
+        date = _old(old, FOLLOWUP_DATE) or new["date"]
+        rows += [{**new, "date": date, "status": "nudge", "notes": "imported follow-up"} for _ in range(int(count))]
+    return rows, unknown
+
+
+def convert_csv(path: Path, columns: list[str], sources: dict[str, list[str]], fix=None) -> tuple[list[dict], dict]:
     """Rows in the new column layout, plus notes on how the old columns were used."""
     with open(path, newline="", encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
@@ -214,7 +256,7 @@ def convert_csv(path: Path, columns: list[str], sources: dict[str, list[str]]) -
     dropped = [c for c in old if _norm(c) in ROW_NUMBER_COLUMNS and c not in picked.values()
                and all((r.get(c) or "").strip().isdigit() for r in rows)]
     to_notes = [c for c in old if c not in picked.values() and c not in dropped]
-    out, skipped = [], 0
+    out, skipped, unknown = [], 0, []
     for row in rows:
         new = {col: (row.get(picked[col]) or "").strip() if col in picked else "" for col in columns}
         if not new["company"]:
@@ -222,9 +264,15 @@ def convert_csv(path: Path, columns: list[str], sources: dict[str, list[str]]) -
             continue
         extra = [f"{c}: {row[c].strip()}" for c in to_notes if (row.get(c) or "").strip()]
         new["notes"] = "; ".join([n for n in [new["notes"]] if n] + extra)
-        out.append(new)
+        if fix:
+            fixed, bad = fix(new, row)
+            out += fixed
+            unknown += [bad] if bad else []
+        else:
+            out.append(new)
     info = {"mapped": picked, "into_notes": to_notes, "dropped": dropped,
             "missing": [c for c in columns if c not in picked and c != "notes"], "skipped_no_company": skipped,
+            "unknown_status": unknown,
             "rows_in": len(rows)}
     return out, info
 
@@ -287,17 +335,19 @@ def run(source: Path, out: Path) -> dict:
     else:
         report += [f"## {ANSWERS_FILE}", "", "- Not found.", ""]
 
-    for name, filename, columns, sources in (("outreach", OUTREACH_FILE, OUTREACH_COLUMNS, OUTREACH_SOURCES),
-                                             ("email-queue", QUEUE_FILE, QUEUE_COLUMNS, QUEUE_SOURCES)):
+    for name, filename, columns, sources, fix in (
+            ("outreach", OUTREACH_FILE, OUTREACH_COLUMNS, OUTREACH_SOURCES, outreach_rows),
+            ("email-queue", QUEUE_FILE, QUEUE_COLUMNS, QUEUE_SOURCES, None)):
         path = src / filename
         report += [f"## {name}.csv (from {filename})", ""]
         if not path.is_file():
             report += ["- Not found.", ""]
             continue
-        rows, info = convert_csv(path, columns, sources)
+        rows, info = convert_csv(path, columns, sources, fix)
         _write_csv(dest / f"{name}.csv", columns, rows)
         counts[name] = len(rows)
-        report.append(f"- {len(rows)} of {info['rows_in']} rows written.")
+        report.append(f"- {len(rows)} rows written from {info['rows_in']} old rows (follow-ups already sent add rows)."
+                      if fix else f"- {len(rows)} of {info['rows_in']} rows written.")
         report += [f"- {new} <- {old}" for new, old in info["mapped"].items()]
         if info["into_notes"]:
             report.append(f"- Old columns kept in notes as `column: value`: {', '.join(info['into_notes'])}")
@@ -307,6 +357,12 @@ def run(source: Path, out: Path) -> dict:
             report.append(f"- No old column for: {', '.join(info['missing'])} (left blank)")
         if info["skipped_no_company"]:
             report.append(f"- {info['skipped_no_company']} rows skipped: no company")
+        if fix:
+            report.append("- Statuses translated to sent, nudge, held, bounced, replied or no; follow-ups already "
+                          "sent became nudge rows; channel is email only where the address is an email address.")
+        if info["unknown_status"]:
+            report.append(f"- {len(info['unknown_status'])} rows kept an untranslated status, so `jsa nudges` never "
+                          f"nudges them: {', '.join(sorted(set(info['unknown_status'])))}")
         report.append("")
 
     accounts = src / ACCOUNTS_DIR
