@@ -106,7 +106,8 @@ def test_refuses_unsafe_preview_folders(home, tmp_path):
 def test_missing_files_are_reported(home, tmp_path):
     old = tmp_path / "empty-setup"
     old.mkdir()
-    importer.run(old, tmp_path / "out")
+    importer.run(OLD, tmp_path / "out")
+    importer.run(old, tmp_path / "out")  # a rerun must not leave the first run's files behind
     report = (tmp_path / "out" / "import-report.md").read_text(encoding="utf-8")
     assert report.count("- Not found.") == 4
     assert not (tmp_path / "out" / "outreach.csv").exists()

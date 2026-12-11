@@ -46,6 +46,7 @@ QUEUE_SOURCES = {
     "notes": ["notes", "note"],
 }
 ROW_NUMBER_COLUMNS = {"n", "#", "id", "row"}
+OUTPUTS = ("profile-additions.yaml", "outreach.csv", "email-queue.csv", "import-report.md")
 
 # Sections whose bullets are rules or logs, not form answers.
 RULE_SECTION = re.compile(r"\b(rules?|notes?|decisions?|changed|linkedin|writing|search|submit\w*|tracker|restriction|"
@@ -234,6 +235,8 @@ def run(source: Path, out: Path) -> dict:
     if _inside(dest, paths.data_home().resolve()):
         raise SystemExit("The preview folder must be outside the job-search-agent data folder.")
     dest.mkdir(parents=True, exist_ok=True)
+    for name in OUTPUTS:  # a file left from an earlier run would mix two imports
+        (dest / name).unlink(missing_ok=True)
 
     report = ["# Import report", "", f"Source: {src}", "",
               "Nothing here has been applied. Review each file, then copy what you want into the user's folder "
@@ -242,7 +245,6 @@ def run(source: Path, out: Path) -> dict:
     handled = {ANSWERS_FILE, OUTREACH_FILE, QUEUE_FILE, ACCOUNTS_DIR}
 
     answers_path = src / ANSWERS_FILE
-    unmapped: list[str] = []
     if answers_path.is_file():
         additions, unmapped = parse_answers(answers_path.read_text(encoding="utf-8"))
         header = ("# Profile additions imported from an older setup. Review before copying any of it into profile.yaml.\n"
