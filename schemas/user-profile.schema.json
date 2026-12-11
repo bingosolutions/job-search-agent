@@ -282,6 +282,14 @@
             "max_followups": {"type": "integer", "minimum": 0}
           }
         },
+        "variants": {"type": "array", "description": "Cover-letter openings and outreach styles to test against each other. `jsa variant pick` takes the least-used one; `jsa funnel` compares them.", "items": {
+          "type": "object", "required": ["id", "kind", "text"], "additionalProperties": false,
+          "properties": {
+            "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+            "kind": {"enum": ["cover_opening", "outreach_style"]},
+            "text": {"type": "string", "description": "cover_opening: the letter's first lines. outreach_style: how the note and email are written."}
+          }
+        }},
         "interview_prep": {
           "type": "object", "additionalProperties": false,
           "properties": {
@@ -328,7 +336,7 @@
         "schedules": {"type": "array", "items": {
           "type": "object", "required": ["task"], "additionalProperties": false,
           "properties": {
-            "task": {"enum": ["daily-search", "career-page-watch", "followup-check", "deadline-check", "inbox-check", "weekly-report", "morning-routine"]},
+            "task": {"enum": ["daily-search", "career-page-watch", "followup-check", "deadline-check", "inbox-check", "weekly-report", "morning-routine", "weekly-strategy"]},
             "when": {"type": "string", "description": "Human-readable, e.g. 'weekdays 8am'."},
             "enabled": {"type": "boolean"}
           }
@@ -357,6 +365,19 @@
       }
     },
 
+    "strategy": {
+      "type": "object", "additionalProperties": false,
+      "description": "How `jsa funnel` groups applications and when it warns.",
+      "properties": {
+        "role_types": {"type": "array", "description": "Name a role type by title keywords. Titles none match fall back to the closest target title.", "items": {
+          "type": "object", "required": ["name", "keywords"], "additionalProperties": false,
+          "properties": {"name": {"type": "string"}, "keywords": {"type": "array", "minItems": 1, "items": {"type": "string"}}}
+        }},
+        "no_reply_after": {"type": "integer", "minimum": 1, "description": "Applications with no replies before a role type or company group is flagged. Default 25."},
+        "fit_first_min_applications": {"type": "integer", "minimum": 1, "description": "Applications a group needs before its reply rate moves scores. Default 10."},
+        "fit_first_max_points": {"type": "number", "minimum": 0, "maximum": 2, "description": "Most points the reply rate of one group adds or takes away. Default 0.5; 0 turns it off."}
+      }
+    },
     "extra_tracker_fields": {
       "type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
       "description": "Industry-specific columns to track (e.g. clearance, license_required, shift)."

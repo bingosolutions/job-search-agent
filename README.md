@@ -20,6 +20,8 @@ python jsa.py --user <id> schedule render morning-routine --out morning-routine.
 ```
 It needs Claude in Chrome, with you signed in to LinkedIn and to the personal mailbox it sends from. Every morning it writes `reports/<date>-morning.md`: who answered, questions for you, what was submitted, what needs you, and the outreach sent, held and bounced. Limits live in `automation.morning_routine` in your profile.
 
+`jsa funnel` shows which role types, company groups, channels and outreach get replies, and warns when one gets none; the `weekly-strategy` task turns it into proposed profile changes. See [docs/funnel.md](docs/funnel.md).
+
 ## How it works
 ```
 /job-search-setup  ──interview──▶  profile.yaml  ──jsa skill install──▶  /job-search

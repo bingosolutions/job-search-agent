@@ -22,9 +22,10 @@ Searches and scheduled runs only use **approved** profiles. That way you always 
 | `objectives` | Target titles, industries, seniority, arrangements, locations, pay, companies to target or avoid, travel, private goals. |
 | `evaluation` | How jobs are scored: hard filters, weighted criteria, caps, adjustments, thresholds. |
 | `search` | Sources (ATS boards, career pages, niche boards), queries, recency, frequency, click-through job boards. |
-| `application` | Resume, cover letters, writing voice, private topics, people to avoid, standard answers, follow-up cadence, interview prep. |
+| `application` | Resume, cover letters, writing voice, private topics, people to avoid, standard answers, follow-up cadence, interview prep, cover-letter and outreach variants. |
 | `permissions` | Form prefill, browser and email access. The six approval-gated actions are locked on. |
 | `automation` | Scheduled tasks, notifications, integrations. |
+| `strategy` | Role types, the no-reply warning and fit-first ranking for `jsa funnel`; see [funnel.md](funnel.md). |
 | `extra_tracker_fields` | Extra tracker columns for your field (`clearance`, `license_required`, `shift`, `union`, ...). |
 | `gaps`, `changelog` | Open questions, and the history of edits. |
 
@@ -38,7 +39,7 @@ Searches and scheduled runs only use **approved** profiles. That way you always 
    - **Built-ins:** `title`, `content` (uses `content_keywords`), `location`, `compensation` (floor/target, location overrides, hourly or annual), `seniority` (years asked vs. your tolerance, and title level), `company`, `travel`, `arrangement`, `industry`.
    - **Custom criteria:** any other id with `positive_signals` / `negative_signals`.
    - **Unknown data:** missing pay, years and so on scores a neutral 0.5 and is listed under `unknowns`. It's never guessed.
-3. **Adjustments** add or subtract points when a rule matches.
+3. **Adjustments** add or subtract points when a rule matches. Fit-first ranking adds or subtracts a little for the reply rate of the job's company group and role type, once there is enough data ([funnel.md](funnel.md)).
 4. **Caps** limit the maximum score when a rule matches, e.g. "anything outside my metro is at most 6".
 5. **Verdict:** `strong` ≥ `strong_match_threshold`, `recommend` ≥ `recommend_threshold`, otherwise `weak`. `excluded` if any hard filter hit.
 

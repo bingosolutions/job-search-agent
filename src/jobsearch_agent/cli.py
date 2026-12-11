@@ -29,8 +29,20 @@ def _load_profile(user: str, require_approved: bool = False) -> dict:
 
 
 def _tracker(user: str, prof: dict):
+    from .funnel import TRACKER_FIELDS
     from .tracker import Tracker
-    return Tracker(paths.tracker_path(user), prof.get("extra_tracker_fields"))
+    return Tracker(paths.tracker_path(user), (prof.get("extra_tracker_fields") or []) + TRACKER_FIELDS)
+
+
+def _applications(user: str, prof: dict) -> list[dict]:
+    from . import funnel
+    outreach = funnel.read_outreach(paths.user_dir(user) / "outreach.csv")
+    return funnel.applications(_tracker(user, prof).rows, outreach, prof)
+
+
+def _fit_stats(user: str, prof: dict) -> dict | None:
+    from .funnel import fit_stats
+    return fit_stats(_applications(user, prof))
 
 
 def _read_jobs(args) -> list[dict]:
@@ -118,7 +130,8 @@ def cmd_evaluate(args):
     from .evaluate import evaluate
     user = paths.resolve_user(args.user)
     prof = _load_profile(user)
-    results = [evaluate(j, prof) for j in _read_jobs(args)]
+    stats = _fit_stats(user, prof)
+    results = [evaluate(j, prof, stats) for j in _read_jobs(args)]
     _out(results if len(results) > 1 else results[0])
 
 
@@ -135,6 +148,7 @@ def cmd_discover(args):
             typ, _, sid = s.partition(":")
             sources.append({"type": typ, "id": sid})
     tracker = _tracker(user, prof)
+    stats = _fit_stats(user, prof)
     days = args.days or prof["search"].get("recency_days")
     results, errors, seen, dupes = [], [], 0, 0
     for src in sources:
@@ -147,7 +161,7 @@ def cmd_discover(args):
             seen += 1
             if not discover.recent(job, days):
                 continue
-            ev = evaluate(job, prof)
+            ev = evaluate(job, prof, stats)
             if ev["verdict"] == "excluded" and not args.all:
                 continue
             if ev["rule_score"] < args.min_score and not args.all:
@@ -184,8 +198,9 @@ def cmd_track(args):
     t = _tracker(user, prof)
     if args.action == "add":
         out = []
+        stats = _fit_stats(user, prof)
         for job in _read_jobs(args):
-            ev = evaluate(job, prof)
+            ev = evaluate(job, prof, stats)
             row, created = t.add(job, ev, status=args.status or "new")
             if args.fit_score is not None:
                 row["fit_score"] = str(args.fit_score)
@@ -247,6 +262,35 @@ def cmd_report(args):
         log_history(paths.history_path(user), {"event": "report", "file": str(out)})
         print(f"Saved {out}\n")
     print(md)
+
+
+def cmd_funnel(args):
+    import datetime as dt
+    from . import funnel
+    from .tracker import log_history
+    user = paths.resolve_user(args.user)
+    prof = _load_profile(user)
+    summary = funnel.summarize(_applications(user, prof), prof)
+    if args.json:
+        _out(summary); return
+    md = funnel.markdown(summary)
+    if args.save:
+        out = paths.user_dir(user) / "reports" / f"{dt.date.today().isoformat()}-funnel.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(md, encoding="utf-8")
+        log_history(paths.history_path(user), {"event": "funnel", "file": str(out), "flags": len(summary["flags"])})
+        print(f"Saved {out}\n")
+    print(md)
+
+
+def cmd_variant(args):
+    from .funnel import pick_variant
+    user = paths.resolve_user(args.user)
+    prof = _load_profile(user)
+    try:
+        _out(pick_variant(prof, _tracker(user, prof).rows, args.kind))
+    except ValueError as e:
+        raise SystemExit(str(e))
 
 
 def cmd_history(args):
@@ -369,6 +413,14 @@ def build_parser() -> argparse.ArgumentParser:
     s = add("report", help="pipeline report")
     s.add_argument("--save", action="store_true")
     s.set_defaults(fn=cmd_report)
+    s = add("funnel", help="applied, replied, interviewed and offers, split by what went into each application")
+    s.add_argument("--save", action="store_true", help="also write reports/<date>-funnel.md")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_funnel)
+    s = add("variant", help="pick the least-used cover-letter opening or outreach style")
+    s.add_argument("action", choices=["pick"])
+    s.add_argument("--kind", required=True, choices=["cover_opening", "outreach_style"])
+    s.set_defaults(fn=cmd_variant)
     s = add("history", help="recent runs")
     s.add_argument("--limit", type=int, default=20)
     s.set_defaults(fn=cmd_history)
