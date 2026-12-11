@@ -43,13 +43,14 @@ def test_profile_additions(preview):
     assert all(a["approved"] is False for a in ap["standard_answers"])
     assert not any("Keep every letter" in q for q in answers)
     assert "Date of birth" not in answers
-    assert ap["current_employers"] == [{"name": "Maple Widget Co", "mention": "never"}]
+    assert ap["current_employers"] == [{"name": "Maple Widget Co", "mention": "never"},
+                                       {"name": "Black and Tan Bakery", "mention": "never"}]
     assert ap["employer_addresses"][1] == {"employer": "Old Gadget LLC", "address": "22 Fake Street, Shelbyville"}
     assert ap["products_used"] == {"yes": ["Salesforce"], "no": ["Procore"], "ask": ["HubSpot"]}
     assert add["objectives"]["company_groups"] == [
         {"name": "Widgets", "companies": ["Acme Widgets", "Globex Widgets", "Initech"]}]
     assert add["user"]["contact"] == {"email": "robin.sample@example.com", "phone": "(555) 010-0199"}
-    assert counts["profile_fields"]["standard_answers"] == 7
+    assert counts["profile_fields"]["standard_answers"] == 8  # incl. the emergency contact's email
 
 
 def test_additions_validate_in_a_profile(preview, home):
@@ -72,7 +73,7 @@ def test_csvs_use_the_new_columns(preview):
     assert outreach[1]["person"] == "Sam Testperson"
     assert outreach[1]["address or link"] == "sam@initech.example"
     assert outreach[1]["status"] == "bounced"
-    assert outreach[1]["notes"] == "reply: no"
+    assert outreach[1]["notes"] == "id: t-02b; reply: no"  # a tracker id is kept, not dropped as a row number
     queue = _rows(out / "email-queue.csv")
     assert list(queue[0]) == importer.QUEUE_COLUMNS
     assert queue[0]["added"] == "2026-01-07" and queue[0]["person"] == "Lee Example"
@@ -86,7 +87,7 @@ def test_report_lists_what_did_not_map(preview):
     for expected in ("Notion: daily for notes", "A loose line without a label", 'Section "Writing rules"',
                      "question without an answer: A question nobody answered", "Free text with no label at all",
                      "Older answer replaced by a later one: Start date", "1 rows skipped: no company",
-                     "Row numbers dropped: id", "Missing resume.md or cover-letter.md: Initech - Account Executive",
+                     "Row numbers dropped: n, id", "Missing resume.md or cover-letter.md: Initech - Account Executive",
                      "Daily/Daily - 2026-01-07.md", "ai_roles.csv",
                      "Date of birth (left out: the agent never enters this)"):
         assert expected in report

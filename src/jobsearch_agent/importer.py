@@ -53,7 +53,7 @@ RULE_SECTION = re.compile(r"\b(rules?|notes?|decisions?|changed|linkedin|writing
 CONTACT_FIELDS = {"email": "email", "phone": "phone", "address": "mailing_address", "mailing address": "mailing_address",
                   "linkedin": "linkedin", "portfolio": "portfolio", "website": "portfolio"}
 # Never prefilled by the agent (docs/safety.md), so never carried into standard answers.
-SENSITIVE = re.compile(r"\b(date of birth|birth ?date|dob|social security|ssn|bank|routing|card number|"
+SENSITIVE = re.compile(r"\b(date of birth|birth ?date|dob|social security|ssn|bank account|routing|card number|"
                        r"(passport|licen[cs]e) (number|no|#))\b")
 MAX_QUESTION_WORDS = 15
 BULLET = re.compile(r"(?:[-*]|\d+\.)\s+")
@@ -144,12 +144,12 @@ def parse_answers(text: str) -> tuple[dict, list[str]]:
             label_n = _norm(label)
             if SENSITIVE.search(label_n):
                 unmapped.append(f"{heading}: {label} (left out: the agent never enters this)")
-            elif "contact" in h and label_n in CONTACT_FIELDS:
+            elif h.startswith("contact") and label_n in CONTACT_FIELDS:
                 contact[CONTACT_FIELDS[label_n]] = value
-            elif "contact" in h and label_n == "name":
+            elif h.startswith("contact") and label_n == "name":
                 unmapped.append(f"{heading}: name (the profile already holds it)")
             elif label_n in ("current employer", "current employers"):
-                employers += [{"name": n, "mention": "never"} for n in re.split(r"\s*(?:,|;|\band\b)\s*", value) if n]
+                employers += [{"name": n.strip(), "mention": "never"} for n in re.split(r"[,;]", value) if n.strip()]
             elif "address" in h and "employer" in h:
                 addresses.append({"employer": label, "address": value})
             elif "product" in h and _yes_no(value):
@@ -195,7 +195,8 @@ def convert_csv(path: Path, columns: list[str], sources: dict[str, list[str]]) -
             if cand in by_norm and by_norm[cand] not in picked.values():
                 picked[col] = by_norm[cand]
                 break
-    dropped = [c for c in old if _norm(c) in ROW_NUMBER_COLUMNS and c not in picked.values()]
+    dropped = [c for c in old if _norm(c) in ROW_NUMBER_COLUMNS and c not in picked.values()
+               and all((r.get(c) or "").strip().isdigit() for r in rows)]
     to_notes = [c for c in old if c not in picked.values() and c not in dropped]
     out, skipped = [], 0
     for row in rows:
