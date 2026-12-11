@@ -48,66 +48,66 @@ Each group is one PR, built in parallel worktrees and merged in order A to G. A 
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| A1 | Dry-run mode: the whole morning routine without submitting or sending (#24) | 0.5 | none | ⬜ |
-| A2 | Pause switch: one profile flag stops all sending at once (#25) | 0.5 | none | ⬜ |
-| A3 | Run log and recovery: the next run resumes unfinished forms and emails (#26) | 1 | none | ⬜ |
-| A4 | Mailbox health: bounce rate over time lowers the daily email limit (#15) | 0.5 | Gmail bounce search | ⬜ |
-| A5 | Email-format cache per company domain (#16) | 0.5 | none | ⬜ |
+| A1 | Dry-run mode: the whole morning routine without submitting or sending (idea 24) | 0.5 | none | ⬜ |
+| A2 | Pause switch: one profile flag stops all sending at once (idea 25) | 0.5 | none | ⬜ |
+| A3 | Run log and recovery: the next run resumes unfinished forms and emails (idea 26) | 1 | none | ⬜ |
+| A4 | Mailbox health: bounce rate over time lowers the daily email limit (idea 15) | 0.5 | Gmail bounce search | ⬜ |
+| A5 | Email-format cache per company domain (idea 16) | 0.5 | none | ⬜ |
 
 ### Group B: funnel and strategy
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| B1 | Funnel report: applied, replied, interviewed by role type, company group, channel, cover letter, contact (#1) | 1 | none | ⬜ |
-| B2 | Weekly strategy review task that proposes profile changes for approval (#2) | 0.5 | none | ⬜ |
-| B3 | Variant testing for cover-letter openings and outreach styles (#3) | 0.5 | none | ⬜ |
-| B4 | Fit-first ranking from reply rates (#4) | 0.5 | none | ⬜ |
-| B5 | No-interview check: flag a group after N applications with no replies (#5) | 0.5 | none | ⬜ |
+| B1 | Funnel report: applied, replied, interviewed by role type, company group, channel, cover letter, contact (idea 1) | 1 | none | ⬜ |
+| B2 | Weekly strategy review task that proposes profile changes for approval (idea 2) | 0.5 | none | ⬜ |
+| B3 | Variant testing for cover-letter openings and outreach styles (idea 3) | 0.5 | none | ⬜ |
+| B4 | Fit-first ranking from reply rates (idea 4) | 0.5 | none | ⬜ |
+| B5 | No-interview check: flag a group after N applications with no replies (idea 5) | 0.5 | none | ⬜ |
 
 ### Group C: application quality
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| C1 | Headline facts in the profile, led with in every draft (#6) | 0.5 | none | ⬜ |
-| C2 | Products used: yes, no and ask lists; ask blocks submit (#7) | 0.5 | none | ⬜ |
-| C3 | Saved form answers: employer addresses, name pronunciation, start date (#8) | 0.5 | none | ⬜ |
-| C4 | Resume templates and a one-page check (#9) | 0.5 | Chrome print | ⬜ |
-| C5 | Posting keyword match check from verified facts only (#10) | 0.5 | none | ⬜ |
-| C6 | Portfolio links per role type (#11) | 0.25 | none | ⬜ |
+| C1 | Headline facts in the profile, led with in every draft (idea 6) | 0.5 | none | ⬜ |
+| C2 | Products used: yes, no and ask lists; ask blocks submit (idea 7) | 0.5 | none | ⬜ |
+| C3 | Saved form answers: employer addresses, name pronunciation, start date (idea 8) | 0.5 | none | ⬜ |
+| C4 | Resume templates and a one-page check (idea 9) | 0.5 | Chrome print | ⬜ |
+| C5 | Posting keyword match check from verified facts only (idea 10) | 0.5 | none | ⬜ |
+| C6 | Portfolio links per role type (idea 11) | 0.25 | none | ⬜ |
 
 ### Group D: outreach
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| D1 | Follow-up timing: a nudge after N days, then stop (#12) | 0.5 | none | ⬜ |
-| D2 | Pre-approved thank-you queue (#13) | 0.5 | LinkedIn message | ⬜ |
-| D3 | Referral finder: 1st-degree connections at the company, referral ask drafted (#14) | 0.5 | LinkedIn connections | ⬜ |
+| D1 | Follow-up timing: a nudge after N days, then stop (idea 12) | 0.5 | none | ⬜ |
+| D2 | Pre-approved thank-you queue (idea 13) | 0.5 | LinkedIn message | ⬜ |
+| D3 | Referral finder: 1st-degree connections at the company, referral ask drafted (idea 14) | 0.5 | LinkedIn connections | ⬜ |
 
 ### Group E: interviews and offers
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| E1 | Interview prep brief when a yes arrives (#17) | 0.5 | none | ⬜ |
-| E2 | Scheduling helper: time offers from availability windows in the profile, no calendar connector (#18) | 0.5 | none | ⬜ |
-| E3 | Offer comparison (#19) | 0.5 | none | ⬜ |
-| E4 | Salary research per role for pay questions (#20) | 0.5 | Web search | ⬜ |
+| E1 | Interview prep brief when a yes arrives (idea 17) | 0.5 | none | ⬜ |
+| E2 | Scheduling helper: time offers from availability windows in the profile, no calendar connector (idea 18) | 0.5 | none | ⬜ |
+| E3 | Offer comparison (idea 19) | 0.5 | none | ⬜ |
+| E4 | Salary research per role for pay questions (idea 20) | 0.5 | Web search | ⬜ |
 
 ### Group F: visibility
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| F1 | Private pipeline page as a local HTML file (#21) | 0.5 | Browser render | ⬜ |
-| F2 | Phone summary: short morning notification (#22) | 0.25 | Notification | ⬜ |
-| F3 | Answer-everything page: all open questions in one form, imported to the answers file (#23) | 0.5 | Browser render | ⬜ |
+| F1 | Private pipeline page as a local HTML file (idea 21) | 0.5 | Browser render | ⬜ |
+| F2 | Phone summary: short morning notification (idea 22) | 0.25 | Notification | ⬜ |
+| F3 | Answer-everything page: all open questions in one form, imported to the answers file (idea 23) | 0.5 | Browser render | ⬜ |
 
 ### Group G: operations
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| G1 | Live-check runner for `docs/live-checks.md` (#27) | 0.5 | Forms, Gmail, LinkedIn | ⬜ |
-| G2 | Importer from an existing setup, run only as a dry run into a preview folder (#28) | 1 | none | ⬜ |
-| G3 | Multi-user: list users, render every user's routine (#29) | 0.25 | none | ⬜ |
-| G4 | Bingo product docs: client setup guide and offer one-pager, no pricing (#30) | 0.25 | none | ⬜ |
+| G1 | Live-check runner for `docs/live-checks.md` (idea 27) | 0.5 | Forms, Gmail, LinkedIn | ⬜ |
+| G2 | Importer from an existing setup, run only as a dry run into a preview folder (idea 28) | 1 | none | ⬜ |
+| G3 | Multi-user: list users, render every user's routine (idea 29) | 0.25 | none | ⬜ |
+| G4 | Bingo product docs: client setup guide and offer one-pager, no pricing (idea 30) | 0.25 | none | ⬜ |
 
 ## Phase 4: Hand off
 
