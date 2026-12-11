@@ -376,6 +376,66 @@ def cmd_salary(args):
     _out({"found": cached is not None, **(cached or {}), "answer": answer, "answer_basis": basis})
 
 
+def _pages_inputs(user: str):
+    from . import pages
+    prof = _load_profile(user)
+    d = paths.user_dir(user)
+    report_path, report_text = pages.latest_report(d / "reports")
+    return (prof, _tracker(user, prof).rows, pages.read_outreach(d / "outreach.csv"), report_path, report_text,
+            len(pages.Questions(d / "questions.json").open()))
+
+
+def cmd_page(args):
+    from . import pages
+    user = paths.resolve_user(args.user)
+    prof, rows, outreach, report_path, report_text, n_open = _pages_inputs(user)
+    name = prof["user"].get("preferred_name") or prof["user"]["name"]
+    out = Path(args.out) if args.out else paths.user_dir(user) / "pipeline.html"
+    print(pages.write(out, pages.pipeline_html(name, rows, outreach, report_path, report_text, n_open)))
+
+
+def cmd_summary(args):
+    from . import pages
+    user = paths.resolve_user(args.user)
+    prof, rows, _, report_path, report_text, n_open = _pages_inputs(user)
+    s = pages.day_summary(rows, report_path, report_text, n_open)
+    if args.short:
+        text = pages.short_text(s, prof.get("automation", {}).get("notify", "only_on_change"))
+        if text:
+            print(text)
+    else:
+        _out(s)
+
+
+def cmd_questions(args):
+    from . import pages
+    user = paths.resolve_user(args.user)
+    d = paths.user_dir(user)
+    qs = pages.Questions(d / "questions.json")
+    if args.action == "add":
+        try:
+            item, created = qs.add(args.role or "", args.question or "", args.options)
+        except ValueError as e:
+            raise SystemExit(str(e))
+        if created:
+            qs.save()
+        _out({"id": item["id"], "created": created})
+    elif args.action == "list":
+        _out(qs.open())
+    elif args.action == "page":
+        out = Path(args.out) if args.out else d / "questions.html"
+        print(pages.write(out, pages.questions_html(qs.open())))
+    elif args.action == "import":
+        try:
+            answers = pages.parse_answers_file(Path(args.file).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            raise SystemExit(f"Can't read {args.file}: {e}")
+        done = qs.import_answers(answers, d / "answers.md")
+        if done:
+            qs.save()
+        _out({"imported": len(done), "still_open": len(qs.open()), "answers_file": str(d / "answers.md")})
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="jsa", description="Job Search Agent engine")
     p.add_argument("--version", action="version", version=f"jsa {__version__}")
@@ -494,6 +554,23 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--source", action="append", help="URL the range came from (repeat for each)")
     s.add_argument("--date", help="YYYY-MM-DD, default today")
     s.set_defaults(fn=cmd_salary)
+
+    s = add("page", help="write the private pipeline page (local HTML)")
+    s.add_argument("--out", help="default: <data dir>/pipeline.html")
+    s.set_defaults(fn=cmd_page)
+
+    s = add("summary", help="today's run in numbers; --short gives the phone notification text")
+    s.add_argument("--short", action="store_true", help="one line under 200 characters, empty when automation.notify says stay silent")
+    s.set_defaults(fn=cmd_summary)
+
+    s = add("questions", help="open form questions: add/list/page/import")
+    s.add_argument("action", choices=["add", "list", "page", "import"])
+    s.add_argument("file", nargs="?", help="for import: the downloaded answers JSON")
+    s.add_argument("--role")
+    s.add_argument("--question")
+    s.add_argument("--options", nargs="+", help="choices offered on the form")
+    s.add_argument("--out", help="for page: default <data dir>/questions.html")
+    s.set_defaults(fn=cmd_questions)
     return p
 
 
@@ -512,6 +589,8 @@ def main(argv=None):
         raise SystemExit("track update needs a row id")
     if args.cmd == "schedule" and args.action == "render" and not args.task:
         raise SystemExit("schedule render needs a task name")
+    if args.cmd == "questions" and args.action == "import" and not args.file:
+        raise SystemExit("questions import needs the answers file")
     if args.cmd == "skill" and args.action == "uninstall" and not args.name:
         raise SystemExit("skill uninstall needs --name")
     if args.cmd == "offers" and args.action == "add" and not (args.company and args.role):

@@ -20,6 +20,8 @@ python jsa.py --user <id> schedule render morning-routine --out morning-routine.
 ```
 It needs Claude in Chrome, with you signed in to LinkedIn and to the personal mailbox it sends from. Every morning it writes `reports/<date>-morning.md`: who answered, questions for you, what was submitted, what needs you, and the outreach sent, held and bounced. Limits live in `automation.morning_routine` in your profile.
 
+Each run also refreshes a private local page, `pipeline.html` in your data folder (`jsa page`), with every role by status, its outreach and replies, and what needs you. It ends with one short phone notification from `jsa summary --short`, following `automation.notify`. Form questions it could not answer collect in one form: `jsa questions page` writes `questions.html`; fill it in, download the answers, and run `jsa questions import <file>` to add them to `answers.md` for the next run.
+
 ## How it works
 ```
 /job-search-setup  ──interview──▶  profile.yaml  ──jsa skill install──▶  /job-search
@@ -60,7 +62,7 @@ Details: [docs/installation.md](docs/installation.md) · [docs/configuration.md]
 ```
 jsa.py                    run the engine without installing (skills call this)
 src/jobsearch_agent/      core engine: profile, jobs, evaluate, discover, tracker, report,
-                          draftcheck, links, extract, skillgen, schedule, cli
+                          draftcheck, links, extract, skillgen, schedule, pages, cli
 schemas/                  user-profile, job and tracker-row JSON Schemas
 onboarding/               the onboarding skill: SKILL.md, interview framework, profile mapping
 skills/job-search/        generic personal-skill template (SKILL.md.tmpl)

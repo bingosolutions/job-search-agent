@@ -65,6 +65,11 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
     linkedin_urls = "\n".join(f"   {board_url('linkedin', t, home, 1)}"
                                for t in mr.get("linkedin_search_terms") or ob.get("target_titles", []))
     folder = f"{data}/materials/applications"
+    notify = ("Send no notification (automation.notify is never)."
+              if prof.get("automation", {}).get("notify") == "never" else
+              f"Run `{jsa} summary --short`. If it prints a line, send exactly that line as one notification with the "
+              "run's notification tool (such as a push notification); if it prints nothing, send none. If there is no "
+              "notification tool, say so in the final summary.")
     gmail_check = (f'Gmail in Chrome, after confirming the signed-in account is {sender} (any other account: skip Gmail and '
                    'report it), newer_than:3d -category:promotions ("next steps" OR interview OR "phone screen" OR '
                    'availability OR calendly OR regret OR "other candidates" OR "moving forward"), and'
@@ -82,7 +87,8 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
   background-check authorization. Anything unusual stays unticked and listed.
 - Never invent facts. Resumes, letters and answers use only `background.facts` with verified: true, the positions,
   education and credentials in the profile, `application.standard_answers`, and {data}/answers.md. A question none of
-  them answers stays blank and goes under "Questions for you" at the top of the report, with the role and options.
+  them answers stays blank and goes under "Questions for you" at the top of the report, with the role and options;
+  record it with `{jsa} questions add --role "<Company - Role>" --question "<text>" [--options "<choice>" ...]`.
   When {name} answers, save it to {data}/answers.md so it is never asked again. Leave optional demographic questions blank.
 - Never overstate years of experience. Every cover letter states the honest gaps plainly. Lead with the strongest
   verified numbers a recruiter would notice, never rounded up; outreach uses one headline number and no gaps.
@@ -196,17 +202,22 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
    `{jsa} slots` and draft a reply offering those times (if it finds none, a reply asking for theirs). Never send the
    reply, and never open, read or write a calendar.
 11. Log every send, hold and bounce in {data}/outreach.csv (date, company, role, person, title, channel,
-   address or link, status, notes).
-12. Write {data}/reports/<YYYY-MM-DD>-morning.md in plain language:
+   address or link, status, notes). Status is sent, held, bounced or replied; when a person replies, set their
+   row to replied.
+12. Write {data}/reports/<YYYY-MM-DD>-morning.md in plain language, each section under a "## " heading:
    - One line: postings searched, real fits, drafted, submitted, and whether Chrome and LinkedIn ran.
    - "Needs your reply": any yes, at the very top, with the drafted reply and the prep brief's path. Never answer it
      yourself.
-   - "Questions for you": every unanswered form question, with role and options.
+   - "Questions for you": every unanswered form question, with role and options, and the answer page from
+     `{jsa} questions page`.
    - "Submitted today" (with confirmation) and "Needs you first" (the exact action per role, and the PDF folder).
    - "Still open from earlier days": tracker rows not yet applied, each with its action.
    - "Pay ranges": each range looked up today, with its sources and the answer given.
    - "Essay answers I wrote", "LinkedIn", "Outreach sent", "Held", "Bounced", queue counts left.
-   - "Not prepared and why": other matches and near misses, and which competitor group was swept."""
+   - "Not prepared and why": other matches and near misses, and which competitor group was swept.
+   - "Pipeline page": {data}/pipeline.html
+13. Run `{jsa} page` to refresh the pipeline page.
+14. {notify}"""
     return rules + "\n\n" + steps
 
 
