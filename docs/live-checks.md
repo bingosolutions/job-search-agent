@@ -8,6 +8,10 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 - Gmail compose in Chrome: To, Subject and Body read back correctly with JavaScript before Send.
 - The LinkedIn jobs tracker still offers Saved, "...", Change stage, Applied.
 
+## Funnel and strategy
+- Morning-run tracker notes start with "Applied", "Interview:", "Replied:" and "Rejected", and the channel and cover_letter columns get filled, so `jsa funnel` counts them.
+- A local `weekly-strategy` task writes `reports/<date>-strategy.md` and leaves `profile.yaml` unchanged.
+
 ## Visibility (Group F)
 - The scheduled run has a notification tool (such as a push notification) and sends the `jsa summary --short` line.
 - The morning report uses the "## " section headings, so the page and summary find "Needs your reply" and "Needs you first".

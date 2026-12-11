@@ -318,7 +318,9 @@ def _with_derived(job: dict) -> dict:
     return j
 
 
-def evaluate(job: dict, prof: dict) -> dict:
+def evaluate(job: dict, prof: dict, fit_stats: dict | None = None) -> dict:
+    """fit_stats: observed reply rates from `funnel.fit_stats`, for the fit-first adjustment."""
+    from .funnel import fit_adjustments
     ob, ev = prof["objectives"], prof["evaluation"]
     job = _with_derived(job)
     excluded = []
@@ -377,6 +379,9 @@ def evaluate(job: dict, prof: dict) -> dict:
         if rule_matches(adj, job):
             raw += adj["points"]
             notes.append(f"{adj['points']:+g}: {_rule_text(adj)}")
+    for points, why in fit_adjustments(job, prof, fit_stats):
+        raw += points
+        notes.append(f"{points:+g}: {why}")
     for cap in ev.get("caps", []):
         if rule_matches(cap, job) and raw > cap["max_score"]:
             raw = cap["max_score"]
