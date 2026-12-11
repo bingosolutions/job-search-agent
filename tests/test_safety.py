@@ -27,7 +27,7 @@ def test_dry_run_acts_on_nothing_even_with_every_approval(home):
     assert "click Submit, confirm" not in text and "Send each a connection request" not in text
     data = str(paths.user_dir(uid))
     assert "# DRY RUN" in text and f"{data}/dry-run/<YYYY-MM-DD>-morning.md" in text
-    assert f'"{data}/dry-run/applications/<Company - Role>/"' in text
+    assert f'"{data}/dry-run/applications/<Company - Role>/"' in text and f"{data}/dry-run/jobs/" in text
     assert "runlog add <tracker id>" not in text and "mailbox record --sent" not in text
     real = render("morning-routine", uid)
     assert "Not pre-approved" not in real and "runlog add <tracker id>" in real and "DRY RUN" not in real
@@ -41,7 +41,8 @@ def test_routine_runs_the_safety_checks(home):
     _approve_all(uid)
     text = render("morning-routine", uid)
     data = str(paths.user_dir(uid))
-    for needle in (f"{data}/PAUSED", "runlog unfinished", "mailbox limit", "remaining_today", "formats get <domain>",
+    assert text.index("mailbox limit") < text.index("runlog unfinished")
+    for needle in (f"{data}/PAUSED", "right before every Submit or Send", "--status needs-user", "runlog unfinished", "mailbox limit", "remaining_today", "formats get <domain>",
                    "mailbox record --sent", "never over today's", 'exempt\n  from "never prepare a role twice"'):
         assert needle in text
     assert text.index("RUN SAFETY") < text.index("STEPS")
@@ -60,6 +61,9 @@ def test_pause_and_resume_leave_the_profile_alone(home, capsys):
     assert safety.paused(paths.user_dir(uid)) == "Paused (no reason given)"
     run_cli("--user", uid, "resume")
     assert safety.paused(paths.user_dir(uid)) is None
+    with pytest.raises(SystemExit, match="No profile"):
+        run_cli("--user", "jordn", "pause")
+    assert not paths.user_dir("jordn").exists()
     assert paths.profile_path(uid).read_bytes() == before
     assert P.load(paths.profile_path(uid))["profile_status"] == "approved"
 
@@ -90,8 +94,12 @@ def test_unfinished_reads_earlier_days(tmp_path):
            "step": "fill form", "note": ""}
     (runs / "2026-01-02.jsonl").write_text(json.dumps(old) + "\n" + '{"time": "2026-01-02T08:01')  # crash mid-line
     assert [r["item"] for r in safety.unfinished(tmp_path)] == ["r1"]
-    safety.log_run(tmp_path, "role", "r1", "submitted")
+    today = runs / f"{dt.date.today().isoformat()}.jsonl"
+    today.write_text('{"time": "cut')
+    safety.log_run(tmp_path, "role", "r1", "submitted")  # must not be glued to the cut line and lost
     assert safety.unfinished(tmp_path) == []
+    with pytest.raises(ValueError, match="already submitted"):
+        safety.log_run(tmp_path, "role", "r1", "started", new=True)
 
 
 def test_cli_runlog(home, capsys):
@@ -137,6 +145,8 @@ def test_cli_mailbox(home, capsys):
     run_cli("--user", uid, "mailbox", "limit")
     out = json.loads(capsys.readouterr().out)
     assert (out["sent_7d"], out["bounced_7d"], out["limit"]) == (20, 2, 10)  # 10% is over half of 10%, not over 10%
+    with open(paths.user_dir(uid) / "mailbox.csv", "a") as f:
+        f.write(f"{dt.date.today().isoformat()},5")  # a row cut short by a crash is skipped
     run_cli("--user", uid, "mailbox", "record", "--sent", "0", "--bounced", "1")
     capsys.readouterr()
     run_cli("--user", uid, "mailbox", "limit")
@@ -151,12 +161,12 @@ def test_remaining_counts_todays_sends():
 
 def test_format_cache(tmp_path):
     assert safety.get_format(tmp_path, "acme.example")["usable"] is False
-    row = safety.set_format(tmp_path, "WWW.Acme.Example", "first.last", 2, "press page")
-    assert (row["domain"], row["format"], row["usable"]) == ("acme.example", "first.last", True)
+    row = safety.set_format(tmp_path, "WWW.Acme.Example", "First.Last", 1, "press page")
+    assert (row["domain"], row["format"], row["evidence"], row["usable"]) == ("acme.example", "first.last", 2, True)
     assert safety.bounce_format(tmp_path, "pat@acme.example", "flast")["counted"] is False  # another format
     safety.bounce_format(tmp_path, "pat@acme.example", "first.last")
     assert safety.get_format(tmp_path, "acme.example")["usable"] is True
-    safety.bounce_format(tmp_path, "acme.example", "first.last")
+    safety.bounce_format(tmp_path, "acme.example", "FIRST.LAST")
     assert safety.get_format(tmp_path, "acme.example")["usable"] is False
     assert safety.set_format(tmp_path, "acme.example", "first.last", 3, "again")["usable"] is False
     assert safety.set_format(tmp_path, "acme.example", "flast", 1, "new evidence")["bounces"] == 0

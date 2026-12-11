@@ -64,8 +64,9 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
     home = (ob.get("locations") or [None])[0]
     linkedin_urls = "\n".join(f"   {board_url('linkedin', t, home, 1)}"
                                for t in mr.get("linkedin_search_terms") or ob.get("target_titles", []))
-    out = f"{data}/dry-run" if dry_run else f"{data}/reports"  # dry-run drafts must not count as prepared
-    folder = f"{data}/dry-run/applications" if dry_run else f"{data}/materials/applications"
+    # Dry-run files stay in dry-run/ so a real run never counts those roles as prepared.
+    out, jobs_dir, folder = ((f"{data}/dry-run", f"{data}/dry-run/jobs", f"{data}/dry-run/applications") if dry_run else
+                             (f"{data}/reports", f"{data}/materials/jobs", f"{data}/materials/applications"))
     gmail_check = (f'Gmail in Chrome, after confirming the signed-in account is {sender} (any other account: skip Gmail and '
                    'report it), newer_than:3d -category:promotions ("next steps" OR interview OR "phone screen" OR '
                    'availability OR calendly OR regret OR "other candidates" OR "moving forward"), and'
@@ -152,7 +153,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
    Competitor sweep: when a fitting role turns up at a company in one of these groups, check every company in that
    group the same run: {groups or "none set"}. Add new competitors you find to the profile's company_groups.
 4. Filter: normalize each posting to JSON ({root}/schemas/job.schema.json), save it under
-   {data}/materials/jobs/, and run `{jsa} evaluate --job-file <file>`. Keep recommend and strong verdicts; the
+   {jobs_dir}/, and run `{jsa} evaluate --job-file <file>`. Keep recommend and strong verdicts; the
    engine already applies the dealbreakers, location and pay floor.
 5. Pick exactly {n} new roles, best first; a target company's fitting role always goes first. If fewer than {n} fit,
    fill with the next-closest and mark them "stretch", never ones the dealbreakers drop. Confirm each posting is live
