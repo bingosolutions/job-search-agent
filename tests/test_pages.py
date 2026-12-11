@@ -77,6 +77,7 @@ def test_pipeline_page_is_self_contained_and_escaped(home, capsys):
         assert f'<h2 class="grp">{status} ' in html
     assert "Pat Example (email, sent)" in html and "Sam Example (linkedin, replied)" in html
     assert "account-walled portal" in html and "Analyst" in html
+    assert '<b>2</b><span class="mute">Outreach sent' in html and "<td>2 sent<ul>" in html  # a replied row was sent
 
 
 def test_page_out_option(home, tmp_path):
@@ -125,7 +126,7 @@ def test_questions_add_page_import(home, capsys, tmp_path):
                 *(["--options", *options] if options else []))
         return json.loads(capsys.readouterr().out)
 
-    outs = [add("Salary expectation?"), add("Salary expectation?"), add("Pick one " + EVIL, "A " + EVIL, "B")]
+    outs = [add("Salary expectation?"), add("Salary\n  expectation?"), add("Pick one " + EVIL, "A " + EVIL, "B")]
     assert [o["created"] for o in outs] == [True, False, True]
     first, third = outs[0]["id"], outs[2]["id"]
 

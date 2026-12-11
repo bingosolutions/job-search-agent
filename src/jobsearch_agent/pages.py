@@ -23,6 +23,14 @@ NONE_TEXT = re.compile(r"^(none|nothing|n/a)\b", re.I)
 SUBMITTED = ("applied", "interviewing", "offer", "accepted")
 YES, NO = ("interviewing", "offer"), ("closed",)
 
+
+def _was_sent(o: dict) -> bool:
+    return o.get("status", "").lower().startswith(("sent", "repl"))
+
+
+def _replied(o: dict) -> bool:
+    return o.get("status", "").lower().startswith("repl")
+
 CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
        "form-action 'none'; base-uri 'none'")
 CSS = """
@@ -143,8 +151,8 @@ def pipeline_html(name: str, rows: list[dict], outreach: list[dict], report_path
                   open_questions: int, now: dt.datetime | None = None) -> str:
     now = now or dt.datetime.now()
     needs = report_sections(report_text)
-    sent = [o for o in outreach if o.get("status", "").lower().startswith("sent")]
-    replies = [o for o in outreach if "repl" in o.get("status", "").lower()]
+    sent = [o for o in outreach if _was_sent(o)]
+    replies = [o for o in outreach if _replied(o)]
     waiting = [r for r in rows if r.get("status") in ("needs-user", "ready-to-submit")]
     tiles = [("Tracked", len(rows), False), ("Submitted", sum(r.get("status") in SUBMITTED for r in rows), False),
              ("Interviewing / offer", sum(r.get("status") in YES for r in rows), False),
@@ -179,8 +187,7 @@ def pipeline_html(name: str, rows: list[dict], outreach: list[dict], report_path
             mine = _outreach_for(r, outreach)
             people = "".join(f"<li>{escape(o.get('person', ''))} ({escape(o.get('channel', ''))}, "
                              f"{escape(o.get('status', ''))})</li>" for o in mine)
-            n_sent = sum(o.get("status", "").lower().startswith("sent") for o in mine)
-            n_repl = sum("repl" in o.get("status", "").lower() for o in mine)
+            n_sent, n_repl = sum(map(_was_sent, mine)), sum(map(_replied, mine))
             trs.append(f'<tr data-k="{escape((r.get("company", "") + " " + r.get("role", "")).lower())}">'
                        f"<td>{escape(r.get('company', ''))}</td><td>{escape(r.get('role', ''))}</td>"
                        f'<td class="hide-sm">{escape(r.get("status_date") or r.get("date_found") or "")}</td>'
@@ -215,7 +222,7 @@ class Questions:
 
     def add(self, role: str, question: str, options: list[str] | None = None) -> tuple[dict, bool]:
         """Record a question; the same open question for the same role is not added twice."""
-        role, question = role.strip(), question.strip()
+        role, question = " ".join(role.split()), " ".join(question.split())
         if not role or not question:
             raise ValueError("questions add needs a role and a question")
         qid = hashlib.sha1(f"{role.lower()}|{question.lower()}".encode()).hexdigest()[:10]
