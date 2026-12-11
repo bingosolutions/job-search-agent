@@ -19,7 +19,7 @@ from .tracker import STATUSES, norm_company, norm_title
 NEEDS_SECTIONS = ("Needs your reply", "Needs you first")
 SECTION = re.compile(r"^\s*(#{1,6}\s+|\*\*)(?P<title>[^*#]+?)(\*\*)?:?\s*$")
 BULLET = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(?P<text>.+)$")
-NONE_TEXT = re.compile(r"^(none|nothing|n/a)\b", re.I)
+NONE_TEXT = re.compile(r"^(none|nothing|n/a)( (yet|today))?[.!]?$", re.I)
 SUBMITTED = ("applied", "interviewing", "offer", "accepted")
 YES, NO = ("interviewing", "offer"), ("closed",)
 

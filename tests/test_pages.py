@@ -22,6 +22,7 @@ Searched 40, 5 fits, 3 drafted, 2 submitted. Chrome and LinkedIn ran.
 ## Needs you first
 - **Pinecrest Labs, Analyst**: account-walled portal, finish it yourself
 - None
+- None of the Oldtown form saved: start it again
 
 ## Submitted today
 - Brightline Foods, Marketing Coordinator
@@ -59,7 +60,8 @@ def _setup(home, notify=None):
 def test_report_sections_skip_none_and_other_headings():
     s = pages.report_sections(REPORT)
     assert s["Needs your reply"] == [f"Brightline Foods recruiter asked for times to talk {EVIL}"]
-    assert s["Needs you first"] == ["Pinecrest Labs, Analyst: account-walled portal, finish it yourself"]
+    assert s["Needs you first"] == ["Pinecrest Labs, Analyst: account-walled portal, finish it yourself",
+                                    "None of the Oldtown form saved: start it again"]
 
 
 def test_pipeline_page_is_self_contained_and_escaped(home, capsys):
@@ -94,7 +96,7 @@ def test_short_summary_counts_today_and_stays_short(home, capsys):
     run_cli("--user", uid, "summary", "--short")
     text = capsys.readouterr().out.strip()
     assert text.startswith("Job search ") and len(text) <= 200
-    assert "1 submitted, 1 reply (1 yes), 3 need you." in text
+    assert "1 submitted, 1 reply (1 yes), 4 need you." in text
     assert "First: Brightline Foods recruiter" in text
 
 
