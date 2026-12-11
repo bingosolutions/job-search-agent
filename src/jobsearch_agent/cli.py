@@ -57,7 +57,7 @@ def _read_jobs(args) -> list[dict]:
 # ---------------- commands ----------------
 
 def cmd_status(args):
-    from . import profile as P, skillgen
+    from . import profile as P, safety, skillgen
     users = paths.list_users()
     info = {"engine_version": __version__, "engine_root": str(paths.ENGINE_ROOT), "data_home": str(paths.data_home()),
             "users": [], "onboarding_required": not users}
@@ -69,6 +69,7 @@ def cmd_status(args):
             "validation_errors": P.validate(prof),
             "blocking_gaps": [g["field"] for g in prof.get("gaps", []) if g.get("blocking")],
             "skills": [s["skill_name"] for s in skills if s.get("user_id") == u],
+            "sending_paused": safety.paused(paths.user_dir(u)) or False,
         })
     info["onboarding_skill_installed"] = any(s.get("kind") == "onboarding" for s in skills)
     _out(info)
@@ -432,7 +433,7 @@ def cmd_schedule(args):
         out_dir.mkdir(parents=True, exist_ok=True)
         for user in paths.list_users():
             try:
-                text = schedule.render(args.task, user)
+                text = schedule.render(args.task, user, args.dry_run)
             except (SystemExit, ValueError) as e:
                 print(f"Skipped {user}: {e}")
                 continue
@@ -441,7 +442,7 @@ def cmd_schedule(args):
             print(f"Wrote {dest}")
         return
     user = paths.resolve_user(args.user)
-    text = schedule.render(args.task, user)
+    text = schedule.render(args.task, user, args.dry_run)
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8")
         print(f"Wrote {args.out}")
@@ -747,6 +748,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--out")
     s.add_argument("--all", action="store_true", help="render for every user with an approved profile")
     s.add_argument("--out-dir", help="with --all: folder for one <user>-<task>.txt per user")
+    s.add_argument("--dry-run", action="store_true", help="morning-routine: submit and send nothing; report titled DRY RUN")
     s.set_defaults(fn=cmd_schedule)
 
     s = add("users", help="every user in the data folder, profile status and scheduled task")
@@ -814,6 +816,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--options", nargs="+", help="choices offered on the form")
     s.add_argument("--out", help="for page: default <data dir>/questions.html")
     s.set_defaults(fn=cmd_questions)
+
+    from . import safety
+    safety.add_commands(add)
     return p
 
 

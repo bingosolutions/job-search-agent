@@ -22,6 +22,11 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 - The morning report uses the "## " section headings, so the page and summary find "Needs your reply" and "Needs you first".
 - `questions.html` opened as a file:// page downloads the answers JSON in Chrome and Safari (checked only when served from localhost).
 
+## Group A: safety and reliability
+- A resumed item at `started` or `filled`: the role's confirmation page or email, or Gmail Sent, shows whether the crashed run already submitted or sent it.
+- The Gmail bounce search about 10 minutes after sending catches bounces well enough that "no bounce" means delivered, for `mailbox.csv` counts and for saving a format.
+- A paused run reads `PAUSED` and sends nothing; a dry run leaves the run log, `mailbox.csv` and `email-formats.csv` unchanged.
+
 ## Tools
 - `tools/email_check.py`: `dig` is installed and returns MX records.
 - `tools/make_pdfs.py`: Chrome prints the PDFs headless at `CHROME_PATH` or the default macOS path.

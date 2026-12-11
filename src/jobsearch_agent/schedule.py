@@ -12,7 +12,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from . import funnel, outreach, paths, profile as profile_mod, quality
+from . import funnel, outreach, paths, profile as profile_mod, quality, safety
 from .links import board_url
 
 TASKS = {
@@ -46,11 +46,11 @@ def _act(standing, key, do, draft):
     return do if key in standing else draft + ' (Not pre-approved: list it under "Needs you" with the exact text.)'
 
 
-def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
-    """Prompt for the unattended morning run. It acts only on the profile's standing approvals."""
+def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = False) -> str:
+    """Prompt for the unattended morning run. It acts only on the profile's standing approvals (none in a dry run)."""
     u, ob, ap = prof["user"], prof["objectives"], prof.get("application", {})
     mr = {**profile_mod.MORNING_DEFAULTS, **prof.get("automation", {}).get("morning_routine", {})}
-    standing = prof["permissions"].get("standing_approvals", [])
+    standing = [] if dry_run else prof["permissions"].get("standing_approvals", [])
     name = u.get("preferred_name") or u["name"]
     contact = u.get("contact", {})
     links = _list([v for v in (contact.get("portfolio"), contact.get("linkedin")) if v])
@@ -66,7 +66,9 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
     home = (ob.get("locations") or [None])[0]
     linkedin_urls = "\n".join(f"   {board_url('linkedin', t, home, 1)}"
                                for t in mr.get("linkedin_search_terms") or ob.get("target_titles", []))
-    folder = f"{data}/materials/applications"
+    # Dry-run files stay in dry-run/ so a real run never counts those roles as prepared.
+    out, jobs_dir, folder = ((f"{data}/dry-run", f"{data}/dry-run/jobs", f"{data}/dry-run/applications") if dry_run else
+                             (f"{data}/reports", f"{data}/materials/jobs", f"{data}/materials/applications"))
     kinds = {v["kind"] for v in ap.get("variants", [])}
     cover_variant = (f" Open the cover letter with the variant from `{jsa} variant pick --kind cover_opening`."
                      if "cover_opening" in kinds else "")
@@ -126,7 +128,8 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
    `python3 "{root}/tools/email_check.py" "First Last" domain.com --format <fmt> --evidence <n> --share <0-1>
    --person-source-date <YYYY-MM-DD>` and send only on SEND; published addresses are always fine. In Gmail type To,
    Subject and Body, read all three back with JavaScript before sending (a subject once landed in the body), then click
-   Send by element. One email per person, no CC. Pace: about {emails} a day in all, no more than 10 in any 10 minutes.
+   Send by element. One email per person, no CC. Pace: about {emails} a day in all (never over today's
+   limit, see RUN SAFETY), no more than 10 in any 10 minutes.
    About 10 minutes after each group of 10, search Gmail for bounces (from:mailer-daemon OR "Address not found" OR
    undeliverable OR "no longer with"). Stop for the day if more than {bounce:g}% of today's emails bounce or Gmail shows
    any limit, warning or verification page. On a bounce, try one other format only if email_check says SEND, else the
@@ -169,7 +172,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
    Competitor sweep: when a fitting role turns up at a company in one of these groups, check every company in that
    group the same run: {groups or "none set"}. Add new competitors you find to the profile's company_groups.
 4. Filter: normalize each posting to JSON ({root}/schemas/job.schema.json), save it under
-   {data}/materials/jobs/, and run `{jsa} evaluate --job-file <file>`. Keep recommend and strong verdicts; the
+   {jobs_dir}/, and run `{jsa} evaluate --job-file <file>`. Keep recommend and strong verdicts; the
    engine already applies the dealbreakers, location and pay floor.
 5. Pick exactly {n} new roles, best first; a target company's fitting role always goes first. If fewer than {n} fit,
    fill with the next-closest and mark them "stretch", never ones the dealbreakers drop. Confirm each posting is live
@@ -229,7 +232,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
 11. Log every send, hold and bounce in {data}/outreach.csv (date, company, role, person, title, channel,
    address or link, status, notes). Status holds only one of: {", ".join(outreach.OUTREACH_STATUSES)}; anything
    else (such as "message once accepted") goes in notes. When a person replies, set their row to replied.
-12. Write {data}/reports/<YYYY-MM-DD>-morning.md in plain language, each section under a "## " heading:
+12. Write {out}/<YYYY-MM-DD>-morning.md in plain language, each section under a "## " heading:
    - "Change course": the lines from `{jsa} funnel`, if any, first of all.
    - One line: postings searched, real fits, drafted, submitted, and whether Chrome and LinkedIn ran.
    - "Needs your reply": any yes, at the very top, with the drafted reply and the prep brief's path. Never answer it
@@ -246,12 +249,14 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
    - "Pipeline page": {data}/pipeline.html
 13. Run `{jsa} page` to refresh the pipeline page.
 14. {notify}"""
-    return rules + "\n\n" + steps
+    return rules + "\n\n" + safety.routine_rules(jsa, data, emails, dry_run) + "\n\n" + steps
 
 
-def render(task: str, user_id: str) -> str:
+def render(task: str, user_id: str, dry_run: bool = False) -> str:
     if task not in TASKS:
         raise SystemExit(f"Unknown task '{task}'. Choose from: {', '.join(TASKS)}")
+    if dry_run and task != "morning-routine":
+        raise SystemExit("--dry-run is only for morning-routine; the other tasks never submit or send.")
     prof = profile_mod.load(paths.profile_path(user_id))
     if prof["profile_status"] != "approved":
         raise SystemExit("Profile isn't approved; scheduled runs need an approved profile.")
@@ -278,7 +283,7 @@ PATHS
         if errors:
             raise SystemExit("Fix the profile before rendering the morning routine:\n  " + "\n  ".join(errors))
         head = head.replace(COMMON_RULES + "\n", "")
-        return head + "\n" + morning_routine(prof, jsa, root, data) + "\nFinish with a 2-3 sentence summary.\n"
+        return head + "\n" + morning_routine(prof, jsa, root, data, dry_run) + "\nFinish with a 2-3 sentence summary.\n"
     steps = {
         "daily-search": f"""STEPS
 1. Run `{jsa} discover --add` to pull configured ATS boards, score postings, and add matches (it skips duplicates).

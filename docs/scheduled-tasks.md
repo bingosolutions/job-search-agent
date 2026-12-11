@@ -26,6 +26,11 @@ Task names describe the job, not the cadence. Any task can be scheduled at any i
    - **Claude Code CLI `/schedule`:** this creates **cloud** routines. They run on remote infrastructure that can't see your local files, so the tracker and profile aren't available. Use local scheduled tasks instead. If you must use cloud routines, keep `JSA_HOME` in a private git repository the routine clones, and expect to commit tracker changes back. This setup isn't tested.
 3. Record the schedule in your profile (`automation.schedules`) so the agent knows what's running.
 
+## Morning routine safety
+- `jsa schedule render morning-routine --dry-run` renders a practice run that submits and sends nothing and writes a report titled "DRY RUN". Use it for the first week.
+- `jsa pause` and `jsa resume` turn sending off and on without editing (and un-approving) the profile. A paused run still searches, fills and drafts.
+- Each run first resumes the items the last run left unfinished (`jsa runlog unfinished`), uses `jsa mailbox limit` as the day's email cap, and checks the email-format cache. Details: [safety.md](safety.md).
+
 ## Limits
 - **Different permissions.** Scheduled runs may have fewer tools or different permission settings than interactive sessions. If a tool is missing, the run says so in its report instead of pretending.
 - **Prepare-only, except the morning routine.** A scheduled run can't ask for approval, so it never submits, sends, fills forms or contacts anyone. Those items go under "Needs you" in the report. `morning-routine` acts only on the profile's `permissions.standing_approvals`; see [safety.md](safety.md).
