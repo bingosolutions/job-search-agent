@@ -102,7 +102,7 @@ def _yes_no(answer: str) -> str | None:
     return {"yes": "yes", "no": "no", "ask": "ask", "unsure": "ask"}.get(word)
 
 
-ADDRESS = re.compile(r"^(?P<street>[^,]+),\s*(?P<city>[^,]+),\s*(?P<region>[A-Za-z]{2})\.?\s+(?P<postal_code>\d{5}(?:-\d{4})?)$")
+ADDRESS = re.compile(r"^(?P<street>.+),\s*(?P<city>[^,]+),\s*(?P<region>[A-Za-z]{2})\.?\s+(?P<postal_code>\d{5}(?:-\d{4})?)$")
 
 
 def _address(employer: str, value: str) -> dict:

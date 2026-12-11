@@ -123,4 +123,5 @@ def test_cli_import(home, tmp_path, capsys):
 def test_address_is_split_into_profile_fields():
     assert importer._address("Acme", "1 Main St, Springfield, IL 62701") == {
         "employer": "Acme", "street": "1 Main St", "city": "Springfield", "region": "IL", "postal_code": "62701"}
+    assert importer._address("Acme", "1 Main St, Suite 200, Springfield, IL 62701")["street"] == "1 Main St, Suite 200"
     assert importer._address("Acme", "Building 4, North campus") == {"employer": "Acme", "street": "Building 4, North campus"}
