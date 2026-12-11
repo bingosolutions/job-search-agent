@@ -170,7 +170,8 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
 {linkedin_urls}
    Read rows with get_page_text.
    Competitor sweep: when a fitting role turns up at a company in one of these groups, check every company in that
-   group the same run: {groups or "none set"}. Add new competitors you find to the profile's company_groups.
+   group the same run: {groups or "none set"}. Never edit profile.yaml (any edit sends it back to draft and stops
+   scheduled runs): list new competitors under "Proposed profile changes" in the report instead.
 4. Filter: normalize each posting to JSON ({root}/schemas/job.schema.json), save it under
    {jobs_dir}/, and run `{jsa} evaluate --job-file <file>`. Keep recommend and strong verdicts; the
    engine already applies the dealbreakers, location and pay floor.
@@ -246,6 +247,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
    - "Essay answers I wrote", "LinkedIn", "Outreach sent", "Follow-ups", "Held", "Bounced", queue counts left.
    - "Thank-you queue": sent today and still left.
    - "Not prepared and why": other matches and near misses, and which competitor group was swept.
+   - "Proposed profile changes": new competitors found, each with its group, for the user to add.
    - "Pipeline page": {data}/pipeline.html
 13. Run `{jsa} page` to refresh the pipeline page.
 14. {notify}"""
