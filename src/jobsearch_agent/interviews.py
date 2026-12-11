@@ -252,6 +252,8 @@ def next_slots(windows: list[dict], tz, now: dt.datetime, days: int = 5, count: 
 
     Picks the earliest slot of each day first, so the offered times spread across days.
     """
+    if length < 1:
+        raise ValueError("Slot length must be at least 1 minute.")
     earliest = now + dt.timedelta(hours=notice_hours)
     step = dt.timedelta(minutes=length)
     per_day, day, seen = [], now.astimezone(tz).date(), 0
@@ -360,7 +362,8 @@ def assess_offer(prof: dict, offer: dict, today: dt.date) -> dict:
     as_job = {"company": offer["company"], "title": offer["role"], "location": offer.get("location"),
               "work_arrangement": arrangement, "description": f"{offer.get('benefits', '')} {offer.get('notes', '')}",
               "pay_min": base, "pay_max": base, "pay_period": period}
-    flags += [_rule_text(r) for r in prof.get("evaluation", {}).get("hard_filters", []) if rule_matches(r, as_job)]
+    flags += [_rule_text(r) for r in prof.get("evaluation", {}).get("hard_filters", [])
+              if r["field"] in as_job and r["op"] != "missing" and rule_matches(r, as_job)]
     deadline = offer.get("deadline") or ""
     try:
         left = (dt.date.fromisoformat(deadline) - today).days

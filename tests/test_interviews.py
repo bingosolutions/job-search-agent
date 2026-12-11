@@ -58,6 +58,8 @@ def test_slot_format_and_bad_window():
         I.next_slots([{"start": "12:00", "end": "09:00"}], CHI, t)
     with pytest.raises(ValueError):
         I.zone("Mars/Base")
+    with pytest.raises(ValueError, match="length"):
+        I.next_slots(WINDOWS, CHI, t, length=0)
 
 
 def test_slots_cli_needs_windows_and_profile_accepts_them(home, capsys):
@@ -150,13 +152,19 @@ def test_morning_routine_preps_drafts_times_and_researches_pay(home):
 
 def test_offers_compare_flags_floor_commute_arrangement_and_deadline(home, capsys):
     uid = install_example("new-grad-marketing")
-    prof = _edit(uid, lambda p: p["objectives"].update(work_arrangements=["hybrid", "remote"]))
+    def change(p):
+        p["objectives"]["work_arrangements"] = ["hybrid", "remote"]
+        p["evaluation"]["hard_filters"] = [
+            {"field": "company_size", "op": "missing", "reason": "size unknown"},
+            {"field": "years_required", "op": "gt", "value": 3, "reason": "too senior"},
+            {"field": "description", "op": "contains_any", "value": ["unpaid overtime"], "reason": "unpaid overtime"}]
+    prof = _edit(uid, change)
     udir = paths.user_dir(uid)
     I.offer_add(udir, {"company": "Brightleaf Foods", "role": "Coordinator", "base": "47,000", "bonus": "10%",
                        "location": "Evanston", "arrangement": "onsite", "commute_minutes": "50",
                        "deadline": "2026-12-20"})
     I.offer_add(udir, {"company": "Pinecone Media", "role": "Associate", "base": "53000", "location": "Remote",
-                       "deadline": "2026-12-15", "notes": "a | b"})
+                       "deadline": "2026-12-15", "notes": "a | b, unpaid overtime"})
     row, created = I.offer_add(udir, {"company": "Pinecone Media Inc", "role": "associate", "equity": "0.1%"})
     assert not created and row["equity"] == "0.1%" and len(I.offers_list(udir)) == 2
     md = I.compare_markdown(prof, I.offers_list(udir), today=dt.date(2026, 12, 11))
@@ -166,6 +174,8 @@ def test_offers_compare_flags_floor_commute_arrangement_and_deadline(home, capsy
     assert "commute 50 min over your 45 min" in md and "onsite is not in your arrangements" in md
     assert "Evanston (primary)" in md and "Remote (secondary)" in md
     assert "4 days left" in md and "a / b" in md
+    dealbreakers = next(ln for ln in md.splitlines() if ln.startswith("| Dealbreakers"))
+    assert dealbreakers.count("unpaid overtime") == 1 and "size unknown" not in md and "too senior" not in md
     assert "| Base + bonus | 53,000 | 51,700 |" in md
     run_cli("--user", uid, "offers", "compare")
     assert "# Offer comparison" in capsys.readouterr().out
