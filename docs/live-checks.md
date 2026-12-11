@@ -8,6 +8,11 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 - Gmail compose in Chrome: To, Subject and Body read back correctly with JavaScript before Send.
 - The LinkedIn jobs tracker still offers Saved, "...", Change stage, Applied.
 
+## Visibility (Group F)
+- The scheduled run has a notification tool (such as a push notification) and sends the `jsa summary --short` line.
+- The morning report uses the "## " section headings, so the page and summary find "Needs your reply" and "Needs you first".
+- `questions.html` opened as a file:// page downloads the answers JSON in Chrome and Safari (checked only when served from localhost).
+
 ## Tools
 - `tools/email_check.py`: `dig` is installed and returns MX records.
 - `tools/make_pdfs.py`: Chrome prints the PDFs headless at `CHROME_PATH` or the default macOS path.
