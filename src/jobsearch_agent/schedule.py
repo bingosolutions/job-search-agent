@@ -64,7 +64,8 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
     home = (ob.get("locations") or [None])[0]
     linkedin_urls = "\n".join(f"   {board_url('linkedin', t, home, 1)}"
                                for t in mr.get("linkedin_search_terms") or ob.get("target_titles", []))
-    folder = f"{data}/materials/applications"
+    out = f"{data}/dry-run" if dry_run else f"{data}/reports"  # dry-run drafts must not count as prepared
+    folder = f"{data}/dry-run/applications" if dry_run else f"{data}/materials/applications"
     gmail_check = (f'Gmail in Chrome, after confirming the signed-in account is {sender} (any other account: skip Gmail and '
                    'report it), newer_than:3d -category:promotions ("next steps" OR interview OR "phone screen" OR '
                    'availability OR calendly OR regret OR "other candidates" OR "moving forward"), and'
@@ -191,7 +192,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
    `{jsa} track update <id> --status interviewing`, a no is `--status closed`. {thanks}
 11. Log every send, hold and bounce in {data}/outreach.csv (date, company, role, person, title, channel,
    address or link, status, notes).
-12. Write {data}/reports/<YYYY-MM-DD>-morning.md in plain language:
+12. Write {out}/<YYYY-MM-DD>-morning.md in plain language:
    - One line: postings searched, real fits, drafted, submitted, and whether Chrome and LinkedIn ran.
    - "Needs your reply": any yes, at the very top. Never answer it yourself.
    - "Questions for you": every unanswered form question, with role and options.

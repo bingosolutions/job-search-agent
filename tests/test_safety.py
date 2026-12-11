@@ -25,10 +25,13 @@ def test_dry_run_acts_on_nothing_even_with_every_approval(home):
     text = render("morning-routine", uid, dry_run=True)
     assert text.count("Not pre-approved") == 4
     assert "click Submit, confirm" not in text and "Send each a connection request" not in text
-    assert "DRY RUN" in text and "morning-dry-run.md" in text
+    data = str(paths.user_dir(uid))
+    assert "# DRY RUN" in text and f"{data}/dry-run/<YYYY-MM-DD>-morning.md" in text
+    assert f'"{data}/dry-run/applications/<Company - Role>/"' in text
     assert "runlog add <tracker id>" not in text and "mailbox record --sent" not in text
     real = render("morning-routine", uid)
     assert "Not pre-approved" not in real and "runlog add <tracker id>" in real and "DRY RUN" not in real
+    assert f"{data}/reports/<YYYY-MM-DD>-morning.md" in real and "dry-run" not in real
     with pytest.raises(SystemExit):
         render("daily-search", uid, dry_run=True)
 
@@ -38,8 +41,8 @@ def test_routine_runs_the_safety_checks(home):
     _approve_all(uid)
     text = render("morning-routine", uid)
     data = str(paths.user_dir(uid))
-    for needle in (f"{data}/PAUSED", "runlog unfinished", "mailbox limit", "formats get <domain>",
-                   "mailbox record --sent", "never over today's"):
+    for needle in (f"{data}/PAUSED", "runlog unfinished", "mailbox limit", "remaining_today", "formats get <domain>",
+                   "mailbox record --sent", "never over today's", 'exempt\n  from "never prepare a role twice"'):
         assert needle in text
     assert text.index("RUN SAFETY") < text.index("STEPS")
 
@@ -52,6 +55,9 @@ def test_pause_and_resume_leave_the_profile_alone(home, capsys):
     capsys.readouterr()
     run_cli("status")
     assert "on vacation" in json.loads(capsys.readouterr().out)["users"][0]["sending_paused"]
+    run_cli("--user", uid, "resume")
+    (paths.user_dir(uid) / "PAUSED").write_text("")
+    assert safety.paused(paths.user_dir(uid)) == "Paused (no reason given)"
     run_cli("--user", uid, "resume")
     assert safety.paused(paths.user_dir(uid)) is None
     assert paths.profile_path(uid).read_bytes() == before
@@ -82,7 +88,7 @@ def test_unfinished_reads_earlier_days(tmp_path):
     runs.mkdir()
     old = {"time": "2026-01-02T08:00:00", "key": "role:r1", "kind": "role", "item": "r1", "status": "started",
            "step": "fill form", "note": ""}
-    (runs / "2026-01-02.jsonl").write_text(json.dumps(old) + "\n")
+    (runs / "2026-01-02.jsonl").write_text(json.dumps(old) + "\n" + '{"time": "2026-01-02T08:01')  # crash mid-line
     assert [r["item"] for r in safety.unfinished(tmp_path)] == ["r1"]
     safety.log_run(tmp_path, "role", "r1", "submitted")
     assert safety.unfinished(tmp_path) == []
@@ -113,6 +119,7 @@ def _rows(*days):
     (_rows((2, 10, 2)), 0),                    # 20%: none today
     (_rows((7, 10, 5), (1, 20, 0)), 20),       # 8 days ago is outside the window
     (_rows((0, 0, 0)), 20),                    # nothing sent is a 0% rate
+    (_rows((1, 0, 1)), 0),                     # bounces with nothing sent in the window
 ])
 def test_email_limit(rows, limit):
     out = safety.email_limit(rows, 20, 10, TODAY)
@@ -136,15 +143,21 @@ def test_cli_mailbox(home, capsys):
     assert json.loads(capsys.readouterr().out)["limit"] == 0
 
 
+def test_remaining_counts_todays_sends():
+    out = safety.email_limit(_rows((0, 12, 0), (0, 3, 0), (1, 30, 0)), 20, 10, TODAY)
+    assert (out["limit"], out["sent_today"], out["remaining_today"]) == (20, 15, 5)
+    assert safety.email_limit(_rows((0, 25, 0)), 20, 10, TODAY)["remaining_today"] == 0
+
+
 def test_format_cache(tmp_path):
     assert safety.get_format(tmp_path, "acme.example")["usable"] is False
     row = safety.set_format(tmp_path, "WWW.Acme.Example", "first.last", 2, "press page")
     assert (row["domain"], row["format"], row["usable"]) == ("acme.example", "first.last", True)
-    safety.bounce_format(tmp_path, "pat@acme.example")
+    assert safety.bounce_format(tmp_path, "pat@acme.example", "flast")["counted"] is False  # another format
+    safety.bounce_format(tmp_path, "pat@acme.example", "first.last")
     assert safety.get_format(tmp_path, "acme.example")["usable"] is True
-    safety.bounce_format(tmp_path, "acme.example")
+    safety.bounce_format(tmp_path, "acme.example", "first.last")
     assert safety.get_format(tmp_path, "acme.example")["usable"] is False
     assert safety.set_format(tmp_path, "acme.example", "first.last", 3, "again")["usable"] is False
     assert safety.set_format(tmp_path, "acme.example", "flast", 1, "new evidence")["bounces"] == 0
-    with pytest.raises(ValueError):
-        safety.bounce_format(tmp_path, "other.example")
+    assert safety.bounce_format(tmp_path, "other.example", "first")["counted"] is False
