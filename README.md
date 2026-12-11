@@ -27,7 +27,7 @@ It needs Claude in Chrome, with you signed in to LinkedIn and to the personal ma
                                                                               │
                                      jsa engine (discover · evaluate · track · report · schedule)
 ```
-- **Layer 1, core engine:** a small Python CLI (`jsa`) plus workflow playbooks. It handles discovery from public ATS boards (Greenhouse, Lever, Ashby, SmartRecruiters), explainable scoring, deduplicated tracking, follow-ups, reports, a check for invented claims in drafts, and scheduled-task prompts.
+- **Layer 1, core engine:** a small Python CLI (`jsa`) plus workflow playbooks. It handles discovery from public ATS boards (Greenhouse, Lever, Ashby, SmartRecruiters), explainable scoring, deduplicated tracking, follow-ups, reports, a check for invented claims in drafts, a posting keyword match backed only by verified facts (`jsa keywords`), products-used and per-role link lookups (`jsa products check`, `jsa links-for`), and scheduled-task prompts.
 - **Layer 2, user configuration:** one schema-validated YAML profile per user. It's created by the onboarding interview, editable by hand, and versioned with a changelog and a re-approval step.
 - **Layer 3, execution:** a personal skill generated from a generic template. It contains *paths only* and reads your live profile on every run, so on-demand use and scheduled runs share the same engine and data.
 
@@ -60,7 +60,7 @@ Details: [docs/installation.md](docs/installation.md) · [docs/configuration.md]
 ```
 jsa.py                    run the engine without installing (skills call this)
 src/jobsearch_agent/      core engine: profile, jobs, evaluate, discover, tracker, report,
-                          draftcheck, links, extract, skillgen, schedule, cli
+                          draftcheck, quality, links, extract, skillgen, schedule, cli
 schemas/                  user-profile, job and tracker-row JSON Schemas
 onboarding/               the onboarding skill: SKILL.md, interview framework, profile mapping
 skills/job-search/        generic personal-skill template (SKILL.md.tmpl)

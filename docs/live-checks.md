@@ -11,3 +11,7 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 ## Tools
 - `tools/email_check.py`: `dig` is installed and returns MX records.
 - `tools/make_pdfs.py`: Chrome prints the PDFs headless at `CHROME_PATH` or the default macOS path.
+
+## Group C: application quality
+- `tools/make_pdfs.py --template modern` and `--template compact` print as intended in Chrome, and a long resume gets the page WARNING when pypdf is installed for the `python3` the routine runs (otherwise it reports the check as skipped).
+- In a real morning run, a product on neither `products_used` list ends up under "Questions for you" and its application is held, not submitted.

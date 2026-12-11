@@ -18,11 +18,11 @@ Searches and scheduled runs only use **approved** profiles. That way you always 
 | Section | What it controls |
 |---|---|
 | `user` | Identity, location, work authorization, availability. Contact details are used only to prefill forms, with approval. |
-| `background` | Summary, education, licenses and certifications, skills, positions, and the **fact ledger** (`facts`). |
+| `background` | Summary, education, licenses and certifications, skills, positions, the **fact ledger** (`facts`, with `headline: true` on the strongest numbers), and `products_used` (`used` and `not_used` lists). |
 | `objectives` | Target titles, industries, seniority, arrangements, locations, pay, companies to target or avoid, travel, private goals. |
 | `evaluation` | How jobs are scored: hard filters, weighted criteria, caps, adjustments, thresholds. |
 | `search` | Sources (ATS boards, career pages, niche boards), queries, recency, frequency, click-through job boards. |
-| `application` | Resume, cover letters, writing voice, private topics, people to avoid, standard answers, follow-up cadence, interview prep. |
+| `application` | Resume (with the PDF `template`), cover letters, writing voice, private topics, people to avoid, standard answers, saved `form_answers` (employer addresses, name pronunciation, start date), follow-up cadence, interview prep. |
 | `permissions` | Form prefill, browser and email access. The six approval-gated actions are locked on. |
 | `automation` | Scheduled tasks, notifications, integrations. |
 | `extra_tracker_fields` | Extra tracker columns for your field (`clearance`, `license_required`, `shift`, `union`, ...). |
