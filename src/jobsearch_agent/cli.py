@@ -308,7 +308,7 @@ def cmd_schedule(args):
         for user in paths.list_users():
             try:
                 text = schedule.render(args.task, user)
-            except SystemExit as e:
+            except (SystemExit, ValueError) as e:
                 print(f"Skipped {user}: {e}")
                 continue
             dest = out_dir / f"{user}-{args.task}.txt"

@@ -53,8 +53,8 @@ RULE_SECTION = re.compile(r"\b(rules?|notes?|decisions?|changed|linkedin|writing
 CONTACT_FIELDS = {"email": "email", "phone": "phone", "address": "mailing_address", "mailing address": "mailing_address",
                   "linkedin": "linkedin", "portfolio": "portfolio", "website": "portfolio"}
 # Never prefilled by the agent (docs/safety.md), so never carried into standard answers.
-SENSITIVE = re.compile(r"\b(date of birth|birth ?date|dob|social security|ssn|passport|driver'?s licen[cs]e|bank|"
-                       r"routing|card number)\b")
+SENSITIVE = re.compile(r"\b(date of birth|birth ?date|dob|social security|ssn|bank|routing|card number|"
+                       r"(passport|licen[cs]e) (number|no|#))\b")
 MAX_QUESTION_WORDS = 15
 BULLET = re.compile(r"(?:[-*]|\d+\.)\s+")
 
@@ -307,9 +307,9 @@ def run(source: Path, out: Path) -> dict:
     report.append("")
 
     queue_dir = (src / QUEUE_FILE).parent
-    others = sorted(str(p.relative_to(src)) + ("/" if p.is_dir() else "")
+    others = sorted(p.relative_to(src).as_posix() + ("/" if p.is_dir() else "")
                     for p in [*src.iterdir(), *(queue_dir.iterdir() if queue_dir.is_dir() else [])]
-                    if p != queue_dir and str(p.relative_to(src)) not in handled and not p.name.startswith("."))
+                    if p != queue_dir and p.relative_to(src).as_posix() not in handled and not p.name.startswith("."))
     report += ["## Other files in the old setup (not read)", ""] + [f"- {o}" for o in others] + [""]
     (dest / "import-report.md").write_text("\n".join(report), encoding="utf-8")
     return counts
