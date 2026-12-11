@@ -29,7 +29,14 @@
             "phone": {"type": "string"},
             "linkedin": {"type": "string"},
             "portfolio": {"type": "string"},
-            "mailing_address": {"type": "string"}
+            "mailing_address": {"type": "string"},
+            "links_by_role": {"type": "array", "description": "Links to give for a role type; the first entry whose match word is in the job title wins. Without a match: portfolio and linkedin.", "items": {
+              "type": "object", "required": ["match", "links"], "additionalProperties": false,
+              "properties": {
+                "match": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                "links": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+              }
+            }}
           }
         },
         "work_authorization": {"type": "string", "description": "e.g. 'US citizen', 'EU work permit', 'needs sponsorship'"},
@@ -99,8 +106,17 @@
               "id": {"type": "string"},
               "text": {"type": "string"},
               "source": {"enum": ["resume", "user", "linkedin", "document", "inferred"]},
-              "verified": {"type": "boolean", "description": "True only if the user stated or confirmed it."}
+              "verified": {"type": "boolean", "description": "True only if the user stated or confirmed it."},
+              "headline": {"type": "boolean", "description": "One of the strongest numbers a recruiter would notice; drafts lead with it."}
             }
+          }
+        },
+        "products_used": {
+          "type": "object", "additionalProperties": false,
+          "description": "Products the user has and hasn't used. Anything on neither list is asked, never claimed or denied. (Not yes/no: YAML reads those keys as true/false.)",
+          "properties": {
+            "used": {"type": "array", "items": {"$ref": "#/$defs/product"}},
+            "not_used": {"type": "array", "items": {"$ref": "#/$defs/product"}}
           }
         },
         "documents": {"type": "array", "items": {
@@ -255,7 +271,8 @@
             "format": {"enum": ["docx", "pdf", "markdown", "google_doc", "other"]},
             "tailoring": {"enum": ["none", "light", "moderate", "full"], "description": "light = reorder/emphasize; moderate = rewrite summary + bullets; full = new version per job"},
             "max_pages": {"type": ["integer", "null"]},
-            "style_notes": {"type": "string"}
+            "style_notes": {"type": "string"},
+            "template": {"enum": ["classic", "modern", "compact"], "description": "PDF look for tools/make_pdfs.py (default classic)."}
           }
         },
         "cover_letter": {
@@ -288,6 +305,28 @@
           "type": "object", "required": ["question", "answer"], "additionalProperties": false,
           "properties": {"question": {"type": "string"}, "answer": {"type": "string"}, "approved": {"type": "boolean"}}
         }},
+        "form_answers": {
+          "type": "object", "additionalProperties": false,
+          "description": "Saved answers for form fields that come up again and again.",
+          "properties": {
+            "employer_addresses": {"type": "array", "items": {
+              "type": "object", "required": ["employer"], "additionalProperties": false,
+              "properties": {
+                "employer": {"type": "string", "minLength": 1}, "street": {"type": "string"}, "city": {"type": "string"},
+                "region": {"type": "string"}, "postal_code": {"type": "string"}, "country": {"type": "string"}
+              }
+            }},
+            "name_pronunciation": {"type": "string"},
+            "start_date": {
+              "type": "object", "additionalProperties": false,
+              "properties": {
+                "policy": {"enum": ["earliest_option", "specific_date", "ask"], "description": "What to pick in a form's start-date field."},
+                "date": {"type": "string", "description": "For specific_date: the earliest date to give."},
+                "letter_phrasing": {"type": "string", "description": "How letters say it, used word for word."}
+              }
+            }
+          }
+        },
         "demographic_questions": {"enum": ["decline", "ask_each_time", "use_standard_answers"]},
         "followup": {
           "type": "object", "additionalProperties": false,
@@ -432,6 +471,14 @@
         "points": {"type": "number"},
         "reason": {"type": "string"}
       }
+    },
+    "product": {
+      "description": "A product name, or the name with where and how much it was used.",
+      "anyOf": [
+        {"type": "string", "minLength": 1},
+        {"type": "object", "required": ["name"], "additionalProperties": false,
+         "properties": {"name": {"type": "string", "minLength": 1}, "where": {"type": "string"}, "how_much": {"type": "string"}}}
+      ]
     }
   }
 }

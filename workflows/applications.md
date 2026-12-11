@@ -5,7 +5,7 @@ The agent **prepares** applications and the user **submits** them. This boundary
 ## Prepare an application package
 1. **Confirm the posting is live.** Open the URL. If it's gone, mark the row `closed` with the note "posting removed".
 2. **Materials:** a tailored resume and a cover letter if needed, per `resume-tailoring.md`, plus a draft-check.
-3. **Answers:** pull from `application.standard_answers`. Draft any custom questions and mark them for review.
+3. **Answers:** pull from `application.standard_answers` and `application.form_answers` (past employers' addresses, name pronunciation, start date). Draft any custom questions and mark them for review. For a links field, use `jsa links-for --job-file <job.json>`. For "have you used <product>?", run `jsa products check "<product>"` and ask the user on `ask`.
 4. **Write `<data>/materials/<company>-<role>/application.md`** with:
    - the apply link
    - which files to attach
@@ -36,6 +36,6 @@ They tell you, or a confirmation email arrives (inbox check). Then run `jsa trac
 
 ## Outreach (recruiters and hiring managers)
 - **Draft only.** The user sends it.
-- **Keep it short:** who they are, what they want, one specific reason, the ask.
+- **Keep it short:** who they are, what they want, one specific reason (one headline fact), the ask.
 - **Off-limits:** never draft to anyone in `application.people_to_avoid`, and never mention `private_topics`.
 - **Track it:** log who was drafted to, and when, in the tracker's `contact` and `notes` fields.

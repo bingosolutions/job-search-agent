@@ -68,12 +68,12 @@ Each group is one PR, built in parallel worktrees and merged in order A to G. A 
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| C1 | Headline facts in the profile, led with in every draft (idea 6) | 0.5 | none | ⬜ |
-| C2 | Products used: yes, no and ask lists; ask blocks submit (idea 7) | 0.5 | none | ⬜ |
-| C3 | Saved form answers: employer addresses, name pronunciation, start date (idea 8) | 0.5 | none | ⬜ |
-| C4 | Resume templates and a one-page check (idea 9) | 0.5 | Chrome print | ⬜ |
-| C5 | Posting keyword match check from verified facts only (idea 10) | 0.5 | none | ⬜ |
-| C6 | Portfolio links per role type (idea 11) | 0.25 | none | ⬜ |
+| C1 | Headline facts in the profile, led with in every draft (idea 6) | 0.5 | none | ✅ #4, 2026-12-11 |
+| C2 | Products used: yes, no and ask lists; ask blocks submit (idea 7) | 0.5 | none | ✅ #4, 2026-12-11 |
+| C3 | Saved form answers: employer addresses, name pronunciation, start date (idea 8) | 0.5 | none | ✅ #4, 2026-12-11 |
+| C4 | Resume templates and a one-page check (idea 9) | 0.5 | Chrome print | ✅ #4, 2026-12-11 |
+| C5 | Posting keyword match check from verified facts only (idea 10) | 0.5 | none | ✅ #4, 2026-12-11 |
+| C6 | Portfolio links per role type (idea 11) | 0.25 | none | ✅ #4, 2026-12-11 |
 
 ### Group D: outreach
 

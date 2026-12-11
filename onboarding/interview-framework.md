@@ -44,7 +44,9 @@ This is a map, not a script. Ask what this person needs, in this order, and skip
 - **Trades and field work:** union membership, equipment, shift availability, physical requirements, driver's license class.
 - **Academia and research:** publications, grants, teaching record.
 
-**Accomplishments:** ask "what's a result you're proud of, with a number if possible?" Record each as a fact with its source. Never round up, combine, or embellish.
+**Accomplishments:** ask "what's a result you're proud of, with a number if possible?" Record each as a fact with its source. Never round up, combine, or embellish. Then ask which two or three a recruiter would notice most; those get `headline: true`.
+
+**Products and tools:** ask which products and tools in their field they have used (where, and how much) and which they haven't. Anything on neither list is asked about when a form or letter needs it, never guessed.
 
 **Done when:** you could write a truthful 5-line professional summary.
 
@@ -92,7 +94,9 @@ This is a map, not a script. Ask what this person needs, in this order, and skip
 - **Frequency:** on demand, daily, weekdays, or weekly.
 
 ## F. Applications
-- **Master resume:** the path or the file they provided. Preferred format and length. How much tailoring they want (none, light, moderate, full).
+- **Master resume:** the path or the file they provided. Preferred format and length. How much tailoring they want (none, light, moderate, full). The PDF look: classic, modern or compact.
+- **Saved form answers:** the street address of each past employer (forms ask for it), how to pronounce their name, and their start date: the earliest option, a set date, or ask each time, and how letters should say it.
+- **Links per role type:** which portfolio, GitHub or other links go with which kind of role (e.g. design roles get the portfolio, engineering roles get GitHub).
 - **Cover letters:** never, when required, for strong matches, or always. Also length and tone.
 - **Writing voice:** ask for adjectives, or a sample they like. Things to avoid (buzzwords, self-praise, exclamation points).
 - **Standard answers** to common application questions: work authorization, sponsorship, notice period, willingness to relocate, salary expectations (or "prefer to discuss"), "may we contact your current employer".

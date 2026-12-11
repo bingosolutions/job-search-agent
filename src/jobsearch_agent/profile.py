@@ -8,7 +8,7 @@ from pathlib import Path
 import jsonschema
 import yaml
 
-from . import paths
+from . import paths, quality
 
 REQUIRED_APPROVALS = [
     "submit_application", "send_message", "contact_person",
@@ -277,6 +277,7 @@ def summary_markdown(prof: dict) -> str:
     out.append(f"- Demographic questions: {ap.get('demographic_questions', 'decline').replace('_', ' ')}")
     for a in ap.get("standard_answers", []):
         out.append(f"- Standard answer{'' if a.get('approved') else ' (not yet approved)'}: \"{a['question']}\" → {a['answer']}")
+    out += quality.summary_lines(prof)
     fu = ap.get("followup", {})
     out.append(f"- Follow up {fu.get('days_after_apply', 7)} days after applying, at most {fu.get('max_followups', 2)} times")
     out.append("")

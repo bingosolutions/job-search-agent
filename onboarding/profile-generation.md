@@ -9,6 +9,8 @@ The profile is YAML at `{{JSA_HOME}}/users/<id>/profile.yaml`. The schema is `{{
 | Contact details (only for form prefill) | `user.contact.*` |
 | Resume roles | `background.positions[]`, with `fact_ids` linking to the accomplishments |
 | Each accomplishment | `background.facts[]`: `{id: f1, text: "...", source: resume\|user\|linkedin\|document, verified: true\|false}` |
+| The facts a recruiter would notice most | `headline: true` on those facts (only verified ones are used) |
+| Products and tools used, and not used | `background.products_used.used` / `.not_used`: a name, or `{name, where, how_much}` |
 | Degrees, licenses, certifications | `background.education[]`, `licenses[]`, `certifications[]` (`status` + `verified`) |
 | Titles they want | `objectives.target_titles` |
 | Words for work they want / don't want | `objectives.content_keywords.prefer` / `.avoid` |
@@ -28,6 +30,9 @@ The profile is YAML at `{{JSA_HOME}}/users/<id>/profile.yaml`. The schema is `{{
 | Never mention to employers | `application.private_topics`; long-term goals in `objectives.private_goals` |
 | People or networks not to contact | `application.people_to_avoid` |
 | Standard application answers | `application.standard_answers[]` (`approved: true` once confirmed) |
+| Past employers' addresses, name pronunciation, start date | `application.form_answers`: `employer_addresses[]` `{employer, street, city, region, postal_code, country}`, `name_pronunciation`, `start_date: {policy: earliest_option\|specific_date\|ask, date, letter_phrasing}` |
+| Resume PDF look | `application.resume.template`: classic, modern or compact |
+| Links per role type | `user.contact.links_by_role[]`: `{match: [title words], links: [urls]}` |
 | Prefill / email / browser permissions | `permissions.*`. Keep all six locked approvals. |
 | Scheduled runs, notifications, integrations | `automation.*` |
 | What the morning routine may do on its own | `permissions.standing_approvals`; limits and sender in `automation.morning_routine` |

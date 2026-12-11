@@ -12,7 +12,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from . import funnel, outreach, paths, profile as profile_mod
+from . import funnel, outreach, paths, profile as profile_mod, quality
 from .links import board_url
 
 TASKS = {
@@ -57,6 +57,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
     n, emails, visits, bounce = (mr["applications_per_day"], mr["emails_per_day"],
                                  mr["linkedin_profile_visits"], mr["bounce_stop_percent"])
     sender = mr.get("sender_email", "")
+    resume = ap.get("resume", {})
     employers = ap.get("current_employers", [])
     never_named = [e["name"] for e in employers if e["mention"] == "never"]
     resume_only = [f'{e["name"]} (call it "{e.get("refer_to_as") or "my current company"}")'
@@ -100,6 +101,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
   When {name} answers, save it to {data}/answers.md so it is never asked again. Leave optional demographic questions blank.
 - Never overstate years of experience. Every cover letter states the honest gaps plainly. Lead with the strongest
   verified numbers a recruiter would notice, never rounded up; outreach uses one headline number and no gaps.
+{quality.routine_rules(prof, jsa, data, name)}
 - LinkedIn: keep it light and human-paced, at most {visits} profile visits a run, no scripted pulls or loops of page
   fetches. Never follow a company, click "I'm interested", mark a top choice, turn on job alerts, edit the profile or
   set Open to Work; in Easy Apply untick "Follow <company>". Stop LinkedIn at the first error page, sign-in wall,
@@ -174,15 +176,19 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
    and find where to apply: prefer the company's own page; LinkedIn Easy Apply only when there is no other way.
    Add each one with `{jsa} track add --job-file <file>`; it returns the tracker id (an existing row if already there).
 {outreach.referral_search(jsa, visits, name)} {referral}
-6. For each role, write resume.md and cover-letter.md in "{folder}/<Company - Role>/", tailored to the posting, in the
+6. For each role, first run `{jsa} keywords --job-file <file>`: work in the backed terms where they are true and
+   never add a gap term. A gap only means no exact match: check the verified facts before calling it a real gap. Then write resume.md and cover-letter.md in "{folder}/<Company - Role>/", tailored to the posting, in the
    voice of `application.writing_style`. Run `{jsa} draft-check <file> --kind resume` on resume.md and `{jsa} draft-check <file>` on everything else
-   (cover letters, answers, outreach), and fix every issue.{cover_variant} Then make PDFs:
-   python3 "{root}/tools/make_pdfs.py" "{folder}" --name "{u["name"]}"
+   (cover letters, answers with --kind answer, outreach), and fix every issue.{cover_variant} Run `{jsa} keywords --job-file <file> --draft <resume.md>`:
+   add each add_to_draft term where it is true, and take out any unbacked_in_draft term the resume claims that no verified fact supports. Then make PDFs:
+   python3 "{root}/tools/make_pdfs.py" "{folder}" --name "{u["name"]}" --template {resume.get("template") or "classic"} --max-pages {resume.get("max_pages") or 1}
+   On a page WARNING, cut the weakest bullets and run it again. If it says the page check was skipped, say so in the report.
 7. Fill each application in its own tab. Use the standard answers; upload the tailored resume and cover-letter PDFs;
-   fill every website, portfolio, LinkedIn and other-links field ({links}). Write short honest answers to open
+   fill every website, portfolio, LinkedIn and other-links field ({links}); for the role's own links run
+   `{jsa} links-for --job-file <file>` and use those. Write short honest answers to open
    questions from verified facts and copy each into the report. References required: leave them blank and report it.
-   Mangled autofill: delete it and re-enter it from the profile. Start date: the earliest option.
-   Pay question: run `{jsa} salary get --title "<role>" --location "<location>"`; if not found or stale, web search
+   Mangled autofill: delete it and re-enter it from the profile. {quality.start_date_rule(prof)}
+{quality.routine_form_answers(prof)}   Pay question: run `{jsa} salary get --title "<role>" --location "<location>"`; if not found or stale, web search
    the range (two or more sources) and save it with `{jsa} salary set ... --low <n> --high <n> --source <url>` (one
    --source per URL). Enter the "answer" it prints, never a number below the floor; no answer: leave it blank and ask.
    Tips: Greenhouse dropdowns: click the combobox, then the option. Ashby yes/no buttons: screenshot, click by
