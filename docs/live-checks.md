@@ -13,6 +13,15 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 - LinkedIn people search: the Connections (1st) and Current company filters narrow results to 1st-degree connections who work there.
 - LinkedIn message to a 1st-degree connection sends from their profile's Message button (referral asks, LinkedIn thank-you rows).
 
+## Visibility (Group F)
+- The scheduled run has a notification tool (such as a push notification) and sends the `jsa summary --short` line.
+- The morning report uses the "## " section headings, so the page and summary find "Needs your reply" and "Needs you first".
+- `questions.html` opened as a file:// page downloads the answers JSON in Chrome and Safari (checked only when served from localhost).
+
 ## Tools
 - `tools/email_check.py`: `dig` is installed and returns MX records.
 - `tools/make_pdfs.py`: Chrome prints the PDFs headless at `CHROME_PATH` or the default macOS path.
+
+## Interviews and offers
+- Web search in a morning run returns pay ranges with source URLs for `jsa salary set`.
+- The morning run writes a prep brief and a drafted reply with `jsa slots` times for a real yes, and sends nothing.

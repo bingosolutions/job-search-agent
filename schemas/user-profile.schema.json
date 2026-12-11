@@ -40,7 +40,22 @@
           "properties": {
             "earliest_start": {"type": "string"},
             "notice_period": {"type": "string"},
-            "timeline_notes": {"type": "string"}
+            "timeline_notes": {"type": "string"},
+            "timezone": {"type": "string", "description": "IANA name, e.g. 'America/Chicago'. Default: the computer's time zone."},
+            "windows": {
+              "type": "array",
+              "description": "When interviews may be offered (jsa slots). No calendar is read.",
+              "items": {
+                "type": "object",
+                "required": ["start", "end"],
+                "additionalProperties": false,
+                "properties": {
+                  "days": {"type": "array", "items": {"enum": ["mon", "tue", "wed", "thu", "fri"]}, "description": "Default: every business day."},
+                  "start": {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"},
+                  "end": {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"}
+                }
+              }
+            }
           }
         }
       }

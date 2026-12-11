@@ -20,6 +20,8 @@ python jsa.py --user <id> schedule render morning-routine --out morning-routine.
 ```
 It needs Claude in Chrome, with you signed in to LinkedIn and to the personal mailbox it sends from. Every morning it writes `reports/<date>-morning.md`: who answered, questions for you, what was submitted, what needs you, and the outreach sent, held and bounced. Limits live in `automation.morning_routine` in your profile. It also nudges unanswered outreach emails, asks 1st-degree connections for referrals, and sends the thank-you notes you wrote and approved with `jsa thanks` ([workflows/follow-ups.md](workflows/follow-ups.md)).
 
+Each run also refreshes a private local page, `pipeline.html` in your data folder (`jsa page`), with every role by status, its outreach and replies, and what needs you. It ends with one short phone notification from `jsa summary --short`, following `automation.notify`. Form questions it could not answer collect in one form: `jsa questions page` writes `questions.html`; fill it in, download the answers, and run `jsa questions import <file>` to add them to `answers.md` for the next run.
+
 ## How it works
 ```
 /job-search-setup  ──interview──▶  profile.yaml  ──jsa skill install──▶  /job-search
@@ -27,7 +29,7 @@ It needs Claude in Chrome, with you signed in to LinkedIn and to the personal ma
                                                                               │
                                      jsa engine (discover · evaluate · track · report · schedule)
 ```
-- **Layer 1, core engine:** a small Python CLI (`jsa`) plus workflow playbooks. It handles discovery from public ATS boards (Greenhouse, Lever, Ashby, SmartRecruiters), explainable scoring, deduplicated tracking, follow-ups, reports, a check for invented claims in drafts, and scheduled-task prompts.
+- **Layer 1, core engine:** a small Python CLI (`jsa`) plus workflow playbooks. It handles discovery from public ATS boards (Greenhouse, Lever, Ashby, SmartRecruiters), explainable scoring, deduplicated tracking, follow-ups, reports, a check for invented claims in drafts, interview prep briefs, interview times from your availability windows, offer comparison, a pay-range cache, and scheduled-task prompts.
 - **Layer 2, user configuration:** one schema-validated YAML profile per user. It's created by the onboarding interview, editable by hand, and versioned with a changelog and a re-approval step.
 - **Layer 3, execution:** a personal skill generated from a generic template. It contains *paths only* and reads your live profile on every run, so on-demand use and scheduled runs share the same engine and data.
 
@@ -60,7 +62,7 @@ Details: [docs/installation.md](docs/installation.md) · [docs/configuration.md]
 ```
 jsa.py                    run the engine without installing (skills call this)
 src/jobsearch_agent/      core engine: profile, jobs, evaluate, discover, tracker, report,
-                          draftcheck, links, extract, skillgen, schedule, cli
+                          draftcheck, links, extract, skillgen, schedule, pages, cli
 schemas/                  user-profile, job and tracker-row JSON Schemas
 onboarding/               the onboarding skill: SKILL.md, interview framework, profile mapping
 skills/job-search/        generic personal-skill template (SKILL.md.tmpl)
