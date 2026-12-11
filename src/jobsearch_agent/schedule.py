@@ -118,7 +118,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
                  "Draft each email (To, Subject, Body)")
     nudges = _act(standing, "follow_up_email", *outreach.nudge_send(jsa, sender))
     referral = _act(standing, "referral_ask", *outreach.referral_send(jsa))
-    queue = _act(standing, "rejection_thank_you", *outreach.thanks_queue(jsa, name))
+    queue = _act(standing, "rejection_thank_you", *outreach.thanks_queue(jsa, name, sender))
     thanks = _act(standing, "rejection_thank_you",
                   f"""For each clear no, reply once in the same thread only (from {sender}; check the thread first so it
    is never sent twice):

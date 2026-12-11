@@ -133,5 +133,6 @@ def test_morning_routine_outreach_steps(home):
     text = render("morning-routine", uid)
     assert "reply in that same thread" in text and "counts toward the day's email limit" in text
     assert "Send each referral ask as a LinkedIn message" in text
-    assert "exactly as written" in text
+    assert "exactly as written" in text and "new email to the address from jordan@example.com" in text
+    assert "at most 5 of the 10 profile visits" in text
     assert "Status is one of: sent, nudge, held, bounced, replied, no" in text

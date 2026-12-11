@@ -193,8 +193,8 @@ def referral_add(rows: list[dict], prof: dict, company: str, person: str, role: 
 
 def referral_search(jsa: str, visits: int, name: str) -> str:
     return f"""5b. Referrals, before applying: for each picked role run `{jsa} referrals list --company "<Company>"` and skip
-   anyone already asked. Then one LinkedIn people search per company (it counts toward the {visits} profile visits):
-   search the company name in People, filter Connections to 1st and Current company to that company, and read the
+   anyone already asked. Then one LinkedIn people search per company, target companies first, using
+   at most {visits // 2} of the {visits} profile visits so step 8 still has the rest: search the company name in People, filter Connections to 1st and Current company to that company, and read the
    rows with get_page_text. For each 1st-degree connection who works there now, run `{jsa} referrals add --company
    "<Company>" --role "<Role>" --person "<Name>" --title "<Title>" --link <profile url>`. How they know {name} is
    unknown, so the ask never implies a shared history: "Hi [first name], I hope you're doing well. I'm applying for
@@ -218,10 +218,10 @@ def nudge_send(jsa: str, sender: str) -> tuple[str, str]:
             f"Run `{jsa} nudges` and draft each nudge (a reply in the original thread)")
 
 
-def thanks_queue(jsa: str, name: str) -> tuple[str, str]:
+def thanks_queue(jsa: str, name: str, sender: str) -> tuple[str, str]:
     only_user = f"Never run `thanks add` or `thanks approve`: only {name} writes and approves the queue."
     return (f"""Run `{jsa} thanks list --ready --json` and send each row's text exactly as written, changing
-   nothing: email rows as a new email to the address, LinkedIn rows as a message at the link. Stop LinkedIn at any
-   limit or verification page. After each send run `{jsa} thanks mark-sent <id>` (it refuses a second send).
+   nothing: email rows as a new email to the address from {sender} (confirm Gmail is signed in as {sender}
+   first), LinkedIn rows as a message at the link. Stop LinkedIn at any limit or verification page. After each send run `{jsa} thanks mark-sent <id>` (it refuses a second send).
    {only_user}""",
             f"Run `{jsa} thanks list --ready --json` and list each approved row to send. {only_user}")
