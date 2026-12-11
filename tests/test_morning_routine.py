@@ -29,6 +29,7 @@ def test_morning_routine_drafts_without_standing_approvals(home):
     text = render("morning-routine", uid)
     assert text.count("Not pre-approved") == 4
     assert "click Submit, confirm" not in text
+    assert "discover --add" not in text
 
 
 def test_morning_routine_acts_on_standing_approvals(home):
@@ -64,10 +65,26 @@ def test_current_employer_is_never_a_match_or_named(home):
     assert any("current employer" in e for e in evaluate(job, prof)["excluded_because"])
     res = check("At Hidden Corp I ran campaigns.", prof)
     assert any(i["type"] == "current_employer" for i in res["issues"])
-    assert not any(i["type"] == "current_employer" for i in check("At Day Job LLC I ran campaigns.", prof)["issues"])
+    letter = check("At Day Job LLC I ran campaigns.", prof)
+    assert any(i["type"] == "current_employer" for i in letter["issues"])
+    resume = check("At Day Job LLC I ran campaigns.", prof, kind="resume")
+    assert not any(i["type"] == "current_employer" for i in resume["issues"])
+    other = jobs.normalize({"id": "y", "title": "Marketing Coordinator", "company": "Hidden Corporation Labs",
+                            "location": "Chicago, IL", "description": "Entry level marketing."})
+    assert not any("current employer" in e for e in evaluate(other, prof)["excluded_because"])
 
 
-@pytest.mark.parametrize("location,fit", [("Remote (US)", 1.0), ("Remote - California", 0.0), ("Ontario - Remote", 0.0)])
-def test_remote_tied_to_another_place_is_not_a_fit(location, fit):
+@pytest.mark.parametrize("location,scope,fit", [
+    ("Remote (US)", None, 1.0), ("Remote (US/Canada)", None, 1.0), ("Remote - US - East", None, 1.0),
+    ("Remote, United States - CA, NY", None, 1.0), ("Remote - California", None, 0.0), ("Ontario - Remote", None, 0.0),
+    ("Remote (UK)", "UK", 1.0), ("Remote - USA", "UK", 0.0),
+])
+def test_remote_fit_follows_the_remote_scope(location, scope, fit):
     from jobsearch_agent.evaluate import _remote_fit
-    assert _remote_fit({"location": location, "work_arrangement": "remote"}, {"name": "Remote"}) == fit
+    loc = {"name": "Remote", **({"remote_scope": scope} if scope else {})}
+    assert _remote_fit({"location": location, "work_arrangement": "remote"}, loc) == fit
+
+
+def test_morning_linkedin_searches_carry_the_home_location(home):
+    uid = install_example("new-grad-marketing")
+    assert "linkedin.com/jobs/search/?keywords=Marketing+Coordinator&location=Chicago&f_TPR=r86400" in render("morning-routine", uid)

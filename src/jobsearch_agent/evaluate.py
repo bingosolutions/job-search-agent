@@ -110,8 +110,8 @@ def c_content(job, prof):
     return score, "; ".join(parts) or "no preferred-work keywords found"
 
 
-_US_WORDS = {"us", "usa", "u s", "united states", "america", "amer", "americas", "north america", "na",
-             "nationwide", "anywhere", "global", "worldwide"}
+_US_WORDS = {"us", "usa", "u s", "united states", "america", "amer", "americas", "north america", "na", "nationwide"}
+_ANYWHERE = {"anywhere", "global", "worldwide"}
 _FILLER = re.compile(r"\b(remote|friendly|first|eligible|travel|required|option|optional|fully|100|based|only|or|and|in|the|within|hybrid|work|from|home)\b")
 
 
@@ -125,13 +125,17 @@ def _remote_fit(job, loc):
     flagged = job.get("work_arrangement") == "remote"
     if not jl:
         return 1.0 if flagged else 0.0
-    ok = _US_WORDS | {a.lower().replace(".", " ").strip() for a in loc.get("aliases", [])}
+    scope = (loc.get("remote_scope") or "US").lower().replace(".", " ").strip()
+    ok = _ANYWHERE | {scope} | {a.lower().replace(".", " ").strip() for a in loc.get("aliases", [])}
+    if scope in ("us", "usa", "united states"):
+        ok |= _US_WORDS
     best = 0.0
     for seg in re.split(r"[;|]|\bor\b", jl):
         rest = re.sub(r"\s+", " ", _FILLER.sub(" ", re.sub(r"[^a-z0-9 ]", " ", seg.replace(".", " ")))).strip()
+        in_scope = any(re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", rest) for w in ok if w)
         if "remote" in seg:
-            best = max(best, 1.0 if (not rest or rest in ok) else 0.0)
-        elif flagged and rest in ok:
+            best = max(best, 1.0 if (not rest or in_scope) else 0.0)
+        elif flagged and in_scope:
             best = max(best, 1.0)
     if best == 0.0 and flagged and "remote" not in jl:
         return 0.5  # marked remote, but the listed location is a specific place: needs a look
@@ -323,7 +327,7 @@ def evaluate(job: dict, prof: dict) -> dict:
         if c and c.lower() in company:
             excluded.append(f"company on your avoid list ({c})")
     for emp in prof.get("application", {}).get("current_employers", []):
-        if emp["name"].lower() in company:
+        if re.search(r"(?<![a-z0-9])" + re.escape(emp["name"].lower()) + r"(?![a-z0-9])", company):
             excluded.append(f"your current employer ({emp['name']})")
     bad_title = _hits(job.get("title", ""), ob.get("title_keywords_exclude"))
     if bad_title:

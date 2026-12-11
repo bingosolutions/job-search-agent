@@ -29,7 +29,7 @@ def inline(text):
     # Make contact links clickable in the PDF.
     text = re.sub(r"(?<![\w/.@])((?:https?://)?(?:www\.)?(?:linkedin\.com|github\.com)/[\w\-/]+|(?:https?://)?[\w-]+\.(?:com|org|net|io|dev|me|co)(?:/[\w\-/]*)?)(?![\w@])",
                   lambda m: f'<a href="{m[1] if m[1].startswith("http") else "https://" + m[1]}" style="color:#111;text-decoration:none">{m[1]}</a>', text)
-    return re.sub(r"(?<![\w.])([\w.+-]+@[\w-]+\.[\w.]+)", r'<a href="mailto:\1" style="color:#111;text-decoration:none">\1</a>', text)
+    return re.sub(r"(?<![\w.])([\w.+-]+@[\w-]+(?:\.[\w-]+)+)", r'<a href="mailto:\1" style="color:#111;text-decoration:none">\1</a>', text)
 def to_html(md, letter):
     out, in_list, para = [], False, []
 

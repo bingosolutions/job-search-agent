@@ -33,7 +33,7 @@ def build(first, last, fmt):
 def mx(domain):
     try:
         out = subprocess.run(["dig", "+short", "MX", domain], capture_output=True, text=True, timeout=15).stdout.split()
-        return [h.rstrip(".") for h in out[1::2]]
+        return [h.rstrip(".") for h in out[1::2] if h.rstrip(".")]  # "0 ." is a null MX: no mail accepted
     except Exception:
         return []
 

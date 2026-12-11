@@ -33,6 +33,6 @@ Task names describe the job, not the cadence. Any task can be scheduled at any i
 - **Draft profiles block scheduled runs.** If you edited your profile and didn't re-approve it, `schedule render` and `discover` refuse to run.
 
 ## What's tested
-- Prompt generation for all six tasks is unit-tested: each prompt is self-contained, carries the safety rules, and is refused for a draft profile.
+- Prompt generation for every task is unit-tested: each prompt is self-contained, carries the safety rules, and is refused for a draft profile.
 - The commands the prompts call (`discover`, `followups`, `report`, `track update`) are tested end to end against mock data.
 - Creating a live scheduled task in a Claude app isn't covered by automated tests, because that needs the app's own scheduler. See [testing.md](testing.md).
