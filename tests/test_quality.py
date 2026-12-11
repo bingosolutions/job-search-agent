@@ -184,7 +184,7 @@ def test_keywords_split_backed_and_gaps():
     assert backed["procore"]["backed_by"] == ["fact f3"] and backed["procore"]["in_draft"] is True
     assert backed["excel"]["backed_by"] == ["skills: tools"]
     assert {"bluebeam", "osha 30", "tableau"} <= set(gaps)
-    assert "unverified" in gaps["tableau"]["note"]
+    assert "unconfirmed" in gaps["tableau"]["note"]
     assert res["add_to_draft"] == ["Excel"]
     assert res["unbacked_in_draft"] == ["Bluebeam"]
     assert not {"acme", "springfield", "requirements"} & (set(backed) | set(gaps))
@@ -207,6 +207,15 @@ def test_keywords_cli(home, tmp_path, capsys):
     res = json.loads(capsys.readouterr().out)
     assert {b["term"] for b in res["backed"]} >= {"motor controls", "data center"}
     assert "add_to_draft" not in res
+
+
+def test_unconfirmed_credentials_and_degrees_never_back_a_term():
+    prof = _prof(certifications=[{"name": "PMP", "status": "active", "verified": False}],
+                 education=[{"institution": "State U", "degree": "MBA", "status": "in_progress"}])
+    job = jobs.normalize({"title": "Analyst", "company": "X", "description": "PMP required. MBA preferred."})
+    res = Q.keyword_match(job, prof, "")
+    assert res["backed"] == [] and res["add_to_draft"] == []
+    assert {g["term"] for g in res["gaps"]} == {"PMP", "MBA"} and all("note" in g for g in res["gaps"])
 
 
 def test_keywords_keep_skill_words_from_the_title():

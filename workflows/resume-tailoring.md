@@ -4,7 +4,7 @@
 
 ## Resume tailoring
 1. **Read the inputs:** `application.resume` (master file, format, tailoring level, page limit, style notes) and the target posting.
-2. **Extract the posting's top requirements and keywords** with `jsa keywords --job-file <job.json>`. It lists the terms the profile backs (with the fact, position, credential or skill behind each) and the gaps. Work in backed terms where they are true; never add a gap term.
+2. **Extract the posting's top requirements and keywords** with `jsa keywords --job-file <job.json>`. It lists the terms the profile backs (with the fact, position, credential or skill behind each) and the gaps. Work in backed terms where they are true; never add a gap term. A gap only means no exact match, so check the verified facts before calling it a real gap.
 3. **Map each requirement** to the profile facts and positions that support it. Note any requirement with no support. That's a gap; tell the user, and never fill it.
 4. **Apply the tailoring level:**
    - **none:** recommend which existing resume version to send. No edits.

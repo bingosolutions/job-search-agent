@@ -212,13 +212,15 @@ def posting_terms(job: dict, prof: dict, limit: int = 15) -> list[str]:
 
 
 def _backing(prof: dict) -> list[tuple[str, str]]:
-    """(label, text) pairs that can back a term: verified facts, positions, education, credentials and skills."""
+    """(label, text) pairs that can back a term: verified facts, positions, completed education, active credentials
+    and skills. Education and credentials marked verified: false don't count."""
     bg = prof["background"]
     out = [(f"fact {f['id']}", f["text"]) for f in bg.get("facts", []) if f["verified"]]
     out += [(f"position {p['title']}", f"{p['title']} {p.get('summary', '')}") for p in bg.get("positions", [])]
-    out += [("education", f"{e.get('degree', '')} {e.get('field', '')}") for e in bg.get("education", [])]
+    out += [("education", f"{e.get('degree', '')} {e.get('field', '')}") for e in bg.get("education", [])
+            if e.get("status", "completed") == "completed" and e.get("verified") is not False]
     out += [("credential", c["name"]) for c in bg.get("certifications", []) + bg.get("licenses", [])
-            if c.get("status", "active") == "active"]
+            if c.get("status", "active") == "active" and c.get("verified") is not False]
     out += [(f"skills: {g}", ", ".join(items)) for g, items in (bg.get("skills") or {}).items()]
     return out
 
@@ -226,7 +228,11 @@ def _backing(prof: dict) -> list[tuple[str, str]]:
 def keyword_match(job: dict, prof: dict, draft: str | None = None) -> dict:
     """Which of the posting's terms the profile backs, and which are gaps. Only backed terms are ever suggested."""
     backing = _backing(prof)
-    unverified = [f["text"].lower() for f in prof["background"].get("facts", []) if not f["verified"]]
+    bg = prof["background"]
+    unverified = [f["text"].lower() for f in bg.get("facts", []) if not f["verified"]]
+    unverified += [f"{c.get('name', '')} {c.get('degree', '')} {c.get('field', '')}".lower()
+                   for c in bg.get("certifications", []) + bg.get("licenses", []) + bg.get("education", [])
+                   if c.get("verified") is False or c.get("status") in ("in_progress", "incomplete", "planned", "expired")]
     draft_low = (draft or "").lower()
     backed, gaps = [], []
     for term in posting_terms(job, prof):
@@ -239,12 +245,13 @@ def keyword_match(job: dict, prof: dict, draft: str | None = None) -> dict:
         else:
             row = {"term": term}
             if any(_has(t, term) for t in unverified):
-                row["note"] = "only in an unverified fact: confirm it with the user before using it"
+                row["note"] = "only in an unconfirmed fact or an unfinished credential: confirm it with the user first"
             if draft is not None:
                 row["in_draft"] = _has(draft_low, term)
             gaps.append(row)
     out = {"job": f"{job.get('title', '')} at {job.get('company', '')}", "backed": backed, "gaps": gaps,
-           "rule": "Use backed terms only where they are true. Never add a gap term; name real gaps plainly."}
+           "rule": "Use backed terms only where they are true. A gap only means no exact match: check the verified "
+                   "facts before calling it a real gap or taking it out of a draft. Never add a gap term."}
     if draft is not None:
         out["add_to_draft"] = [b["term"] for b in backed if not b["in_draft"]]
         out["unbacked_in_draft"] = [g["term"] for g in gaps if g["in_draft"]]
