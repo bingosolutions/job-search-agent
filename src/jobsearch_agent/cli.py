@@ -44,7 +44,7 @@ def _read_jobs(args) -> list[dict]:
 # ---------------- commands ----------------
 
 def cmd_status(args):
-    from . import profile as P, skillgen
+    from . import profile as P, safety, skillgen
     users = paths.list_users()
     info = {"engine_version": __version__, "engine_root": str(paths.ENGINE_ROOT), "data_home": str(paths.data_home()),
             "users": [], "onboarding_required": not users}
@@ -56,6 +56,7 @@ def cmd_status(args):
             "validation_errors": P.validate(prof),
             "blocking_gaps": [g["field"] for g in prof.get("gaps", []) if g.get("blocking")],
             "skills": [s["skill_name"] for s in skills if s.get("user_id") == u],
+            "sending_paused": safety.paused(paths.user_dir(u)) or False,
         })
     info["onboarding_skill_installed"] = any(s.get("kind") == "onboarding" for s in skills)
     _out(info)
@@ -301,7 +302,7 @@ def cmd_schedule(args):
     if args.action == "list":
         _out(schedule.TASKS); return
     user = paths.resolve_user(args.user)
-    text = schedule.render(args.task, user)
+    text = schedule.render(args.task, user, args.dry_run)
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8")
         print(f"Wrote {args.out}")
@@ -391,7 +392,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("action", choices=["render", "list"])
     s.add_argument("task", nargs="?")
     s.add_argument("--out")
+    s.add_argument("--dry-run", action="store_true", help="morning-routine: submit and send nothing; report titled DRY RUN")
     s.set_defaults(fn=cmd_schedule)
+
+    from . import safety
+    safety.add_commands(add)
     return p
 
 

@@ -5,7 +5,8 @@ Data home resolution order:
 2. ~/.job-search-agent
 
 Each user gets <home>/users/<user_id>/ containing profile.yaml, tracker.csv,
-history.jsonl, materials/, reports/ and backups/.
+history.jsonl, materials/, reports/ and backups/, plus the morning routine's
+PAUSED, runs/, mailbox.csv and email-formats.csv (see safety.py).
 """
 from __future__ import annotations
 

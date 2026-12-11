@@ -12,7 +12,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from . import paths, profile as profile_mod
+from . import paths, profile as profile_mod, safety
 from .links import board_url
 
 TASKS = {
@@ -45,11 +45,11 @@ def _act(standing, key, do, draft):
     return do if key in standing else draft + ' (Not pre-approved: list it under "Needs you" with the exact text.)'
 
 
-def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
-    """Prompt for the unattended morning run. It acts only on the profile's standing approvals."""
+def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = False) -> str:
+    """Prompt for the unattended morning run. It acts only on the profile's standing approvals (none in a dry run)."""
     u, ob, ap = prof["user"], prof["objectives"], prof.get("application", {})
     mr = {**profile_mod.MORNING_DEFAULTS, **prof.get("automation", {}).get("morning_routine", {})}
-    standing = prof["permissions"].get("standing_approvals", [])
+    standing = [] if dry_run else prof["permissions"].get("standing_approvals", [])
     name = u.get("preferred_name") or u["name"]
     contact = u.get("contact", {})
     links = _list([v for v in (contact.get("portfolio"), contact.get("linkedin")) if v])
@@ -110,7 +110,8 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
    `python3 "{root}/tools/email_check.py" "First Last" domain.com --format <fmt> --evidence <n> --share <0-1>
    --person-source-date <YYYY-MM-DD>` and send only on SEND; published addresses are always fine. In Gmail type To,
    Subject and Body, read all three back with JavaScript before sending (a subject once landed in the body), then click
-   Send by element. One email per person, no CC. Pace: about {emails} a day in all, no more than 10 in any 10 minutes.
+   Send by element. One email per person, no CC. Pace: about {emails} a day in all (never over today's
+   limit, see RUN SAFETY), no more than 10 in any 10 minutes.
    About 10 minutes after each group of 10, search Gmail for bounces (from:mailer-daemon OR "Address not found" OR
    undeliverable OR "no longer with"). Stop for the day if more than {bounce:g}% of today's emails bounce or Gmail shows
    any limit, warning or verification page. On a bounce, try one other format only if email_check says SEND, else the
@@ -198,12 +199,14 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
    - "Still open from earlier days": tracker rows not yet applied, each with its action.
    - "Essay answers I wrote", "LinkedIn", "Outreach sent", "Held", "Bounced", queue counts left.
    - "Not prepared and why": other matches and near misses, and which competitor group was swept."""
-    return rules + "\n\n" + steps
+    return rules + "\n\n" + safety.routine_rules(jsa, data, emails, dry_run) + "\n\n" + steps
 
 
-def render(task: str, user_id: str) -> str:
+def render(task: str, user_id: str, dry_run: bool = False) -> str:
     if task not in TASKS:
         raise SystemExit(f"Unknown task '{task}'. Choose from: {', '.join(TASKS)}")
+    if dry_run and task != "morning-routine":
+        raise SystemExit("--dry-run is only for morning-routine; the other tasks never submit or send.")
     prof = profile_mod.load(paths.profile_path(user_id))
     if prof["profile_status"] != "approved":
         raise SystemExit("Profile isn't approved; scheduled runs need an approved profile.")
@@ -230,7 +233,7 @@ PATHS
         if errors:
             raise SystemExit("Fix the profile before rendering the morning routine:\n  " + "\n  ".join(errors))
         head = head.replace(COMMON_RULES + "\n", "")
-        return head + "\n" + morning_routine(prof, jsa, root, data) + "\nFinish with a 2-3 sentence summary.\n"
+        return head + "\n" + morning_routine(prof, jsa, root, data, dry_run) + "\nFinish with a 2-3 sentence summary.\n"
     steps = {
         "daily-search": f"""STEPS
 1. Run `{jsa} discover --add` to pull configured ATS boards, score postings, and add matches (it skips duplicates).
