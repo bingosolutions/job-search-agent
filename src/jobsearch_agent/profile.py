@@ -78,7 +78,7 @@ def validate(profile: dict) -> list[str]:
             errors.append(f"evaluation/criteria: custom criterion '{c['id']}' needs positive_signals or negative_signals")
 
     standing = profile["permissions"].get("standing_approvals", [])
-    if set(standing) & {"email_outreach", "rejection_thank_you"} and \
+    if set(standing) & {"email_outreach", "rejection_thank_you", "follow_up_email"} and \
             not profile.get("automation", {}).get("morning_routine", {}).get("sender_email"):
         errors.append("automation/morning_routine: standing email approvals need sender_email")
 

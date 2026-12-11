@@ -27,7 +27,7 @@ Scheduled runs are unattended, so they can't ask for approval. They may also run
 ## Not supported unattended
 Without a standing approval for the morning routine, these always need the user present:
 - submitting applications
-- sending follow-ups
+- sending follow-ups (`follow_up_email` covers nudges to outreach emails)
 - filling forms
 - anything that needs a login
 
