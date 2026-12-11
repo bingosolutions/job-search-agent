@@ -271,7 +271,7 @@ def cmd_draft_check(args):
     if args.job_file:
         job = json.loads(Path(args.job_file).read_text(encoding="utf-8"))
         job_text = f"{job.get('title', '')} {job.get('company', '')} {job.get('description', '')}"
-    res = check(draft, prof, job_text)
+    res = check(draft, prof, job_text, args.kind)
     _out(res)
     if not res["ok"]:
         sys.exit(2)
@@ -377,6 +377,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = add("draft-check", help="flag unverifiable claims in a draft")
     s.add_argument("file")
     s.add_argument("--job-file")
+    s.add_argument("--kind", choices=["resume", "other"], default="other",
+                   help="resume allows naming resume_only current employers")
     s.set_defaults(fn=cmd_draft_check)
 
     s = add("skill", help="install/uninstall/list/render personalized skills")

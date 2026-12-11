@@ -14,6 +14,8 @@ REQUIRED_APPROVALS = [
     "submit_application", "send_message", "contact_person",
     "share_personal_data", "accept_offer", "make_commitment",
 ]
+MORNING_DEFAULTS = {"applications_per_day": 10, "emails_per_day": 35,
+                    "linkedin_profile_visits": 10, "bounce_stop_percent": 10}
 BUILTIN_CRITERIA = {"title", "content", "location", "compensation", "seniority",
                     "company", "travel", "arrangement", "industry"}
 
@@ -71,6 +73,11 @@ def validate(profile: dict) -> list[str]:
         if c["id"] not in BUILTIN_CRITERIA and not (c.get("positive_signals") or c.get("negative_signals")):
             errors.append(f"evaluation/criteria: custom criterion '{c['id']}' needs positive_signals or negative_signals")
 
+    standing = profile["permissions"].get("standing_approvals", [])
+    if set(standing) & {"email_outreach", "rejection_thank_you"} and \
+            not profile.get("automation", {}).get("morning_routine", {}).get("sender_email"):
+        errors.append("automation/morning_routine: standing email approvals need sender_email")
+
     if profile["profile_status"] == "approved":
         blocking = [g for g in profile.get("gaps", []) if g.get("blocking")]
         if blocking:
@@ -109,6 +116,7 @@ def new_skeleton(user_id: str, name: str) -> dict:
         "permissions": {"may_fill_forms": False, "may_use_browser": True, "may_read_email": False,
                         "require_approval": list(REQUIRED_APPROVALS)},
         "automation": {"schedules": [], "notify": "only_on_change",
+                       "morning_routine": dict(MORNING_DEFAULTS),
                        "integrations": {"email": "none", "calendar": "none", "browser": "none", "documents": "markdown"}},
         "extra_tracker_fields": [],
         "gaps": [{"field": "objectives.target_titles", "note": "Not collected yet", "blocking": True}],
@@ -201,7 +209,9 @@ def summary_markdown(prof: dict) -> str:
     for o in comp.get("location_overrides", []):
         out.append(f"  - {o['location']}: floor {_fmt_money(o.get('base_min'), prof)}, target {_fmt_money(o.get('base_target'), prof)}")
     if ob.get("companies_target"):
-        out.append(f"- Companies of interest: {', '.join(ob['companies_target'])}")
+        out.append(f"- Target companies, top choice first: {', '.join(ob['companies_target'])}")
+    for g in ob.get("company_groups", []):
+        out.append(f"  - Competitor group {g['name']}: {', '.join(g['companies'])}")
     if ob.get("companies_avoid"):
         out.append(f"- Companies to avoid: {', '.join(ob['companies_avoid'])}")
     if ob.get("travel"):
@@ -257,6 +267,9 @@ def summary_markdown(prof: dict) -> str:
         out.append(f"- Voice: {ws.get('voice', '')}; avoid: {', '.join(ws.get('avoid', []))}")
     if ap.get("private_topics"):
         out.append(f"- Never mention to employers: {len(ap['private_topics'])} private topic(s)")
+    for emp in ap.get("current_employers", []):
+        how = "never named" if emp["mention"] == "never" else "on the resume only"
+        out.append(f"- Current employer {emp['name']}: {how}; never contacted, applied to or used as a reference")
     out.append(f"- Demographic questions: {ap.get('demographic_questions', 'decline').replace('_', ' ')}")
     for a in ap.get("standard_answers", []):
         out.append(f"- Standard answer{'' if a.get('approved') else ' (not yet approved)'}: \"{a['question']}\" → {a['answer']}")
@@ -269,6 +282,13 @@ def summary_markdown(prof: dict) -> str:
             f"use a browser to read pages: {'yes' if perm.get('may_use_browser') else 'no'}; "
             f"read job email (read-only): {'yes' if perm.get('may_read_email') else 'no'}",
             f"- Always asks you first: {', '.join(perm['require_approval'])}"]
+    if perm.get("standing_approvals"):
+        out.append(f"- Pre-approved for the morning routine only: {', '.join(perm['standing_approvals'])}")
+    mr = au.get("morning_routine")
+    if mr:
+        out.append(f"- Morning routine limits: {mr.get('applications_per_day', 10)} applications, "
+                   f"{mr.get('emails_per_day', 35)} emails, {mr.get('linkedin_profile_visits', 10)} LinkedIn profile visits a day; "
+                   f"email stops at {mr.get('bounce_stop_percent', 10):g}% bounces")
     for sch in au.get("schedules", []):
         out.append(f"- Scheduled: {sch['task']} {sch.get('when', '')}" + ("" if sch.get("enabled", True) else " (off)"))
     integ = au.get("integrations", {})
