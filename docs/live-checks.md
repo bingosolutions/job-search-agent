@@ -29,3 +29,6 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 ## Interviews and offers
 - Web search in a morning run returns pay ranges with source URLs for `jsa salary set`.
 - The morning run writes a prep brief and a drafted reply with `jsa slots` times for a real yes, and sends nothing.
+
+## Operations
+- `jsa live-checks render`: a supervised Claude session with Claude in Chrome follows the prompt, stops before every Submit and Send, and writes the results file.
