@@ -120,7 +120,7 @@ def fetch_source(src: dict) -> tuple[list[dict], str | None]:
         return fn(src["id"], src.get("name")), None
     except urllib.error.HTTPError as e:
         return [], f"{src['type']}:{src.get('id')} returned HTTP {e.code} (wrong board id?)"
-    except (urllib.error.URLError, TimeoutError, ValueError) as e:
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError) as e:
         return [], f"{src['type']}:{src.get('id')} failed: {e}"
 
 

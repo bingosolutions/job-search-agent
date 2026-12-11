@@ -124,7 +124,8 @@ def test_search_links_never_automate_linkedin():
 def test_schedule_prompts_are_self_contained_and_safe(task, home):
     uid = install_example("new-grad-marketing")
     text = render(task, uid)
-    assert "must NOT submit applications" in text
+    if task != "morning-routine":
+        assert "must NOT submit applications" in text
     assert "jsa.py" in text and f"--user {uid}" in text
     assert "profile.yaml" in text
     if task == "inbox-check":

@@ -101,6 +101,11 @@ def check(draft: str, prof: dict, job_text: str = "") -> dict:
         words = [w for w in re.findall(r"[a-z]{4,}", topic.lower())]
         if words and sum(w in low for w in words) >= max(2, len(words) // 2 + 1):
             issues.append({"type": "private_topic", "value": topic, "problem": "you asked never to mention this to employers"})
+    for emp in prof.get("application", {}).get("current_employers", []):
+        if emp["mention"] == "never" and re.search(r"(?<![a-z])" + re.escape(emp["name"].lower()) + r"(?![a-z])", low):
+            alt = emp.get("refer_to_as") or "leave it out"
+            issues.append({"type": "current_employer", "value": emp["name"],
+                           "problem": f"you asked never to name this employer ({alt})"})
     for person in prof.get("application", {}).get("people_to_avoid", []):
         if person and person.lower() in low:
             issues.append({"type": "person", "value": person, "problem": "on your do-not-contact list"})

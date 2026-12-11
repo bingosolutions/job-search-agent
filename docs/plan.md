@@ -29,16 +29,16 @@ Not in v1: a hosted tracker page; Windows support for the PDF tool.
 
 | # | Work | Status |
 |---|---|---|
-| 1 | Upstream engine on `main`, CI, `CLAUDE.md`, `/deslop` | ⬜ |
+| 1 | Upstream engine on `main`, CI, `CLAUDE.md`, `/deslop` | 🔄 |
 
 ## Phase 2: Build v1 (hardest first)
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| 1 | Morning routine as a rendered scheduled task (`jsa schedule render morning-routine`) with standing approvals | 1 | Form submit, Gmail send, LinkedIn connect | ⬜ |
-| 2 | Profile fields for top target companies and current employers, asked in onboarding and enforced by draft-check | 1 | none | ⬜ |
-| 3 | Remote-location scoring fix and network-error handling in discovery | 0.5 | ATS board fetch | ⬜ |
-| 4 | Guessed-email checker and resume/cover-letter PDF tool | 0.5 | MX lookup, Chrome print | ⬜ |
+| 1 | Morning routine as a rendered scheduled task (`jsa schedule render morning-routine`) with standing approvals | 1 | Form submit, Gmail send, LinkedIn connect | 🔄 |
+| 2 | Profile fields for top target companies and current employers, asked in onboarding and enforced by draft-check | 1 | none | 🔄 |
+| 3 | Remote-location scoring fix and network-error handling in discovery | 0.5 | ATS board fetch | 🔄 |
+| 4 | Guessed-email checker and resume/cover-letter PDF tool | 0.5 | MX lookup, Chrome print | 🔄 |
 
 ## Phase 3: Hand off
 

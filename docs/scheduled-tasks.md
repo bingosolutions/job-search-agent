@@ -27,7 +27,7 @@ Task names describe the job, not the cadence. Any task can be scheduled at any i
 
 ## Limits
 - **Different permissions.** Scheduled runs may have fewer tools or different permission settings than interactive sessions. If a tool is missing, the run says so in its report instead of pretending.
-- **Prepare-only.** A scheduled run can't ask for approval, so it never submits, sends, fills forms or contacts anyone. Those items go under "Needs you" in the report.
+- **Prepare-only, except the morning routine.** A scheduled run can't ask for approval, so it never submits, sends, fills forms or contacts anyone. Those items go under "Needs you" in the report. `morning-routine` acts only on the profile's `permissions.standing_approvals`; see [safety.md](safety.md).
 - **The computer must be on** for local tasks. The Claude app must be running and the computer awake.
 - **Rate limits.** Keep the open-web part small (5 searches per run is the default).
 - **Draft profiles block scheduled runs.** If you edited your profile and didn't re-approve it, `schedule render` and `discover` refuse to run.

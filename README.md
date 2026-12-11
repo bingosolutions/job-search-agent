@@ -9,7 +9,16 @@ A self-configuring job-search agent for Claude. It interviews you like a career 
 
 It works for any career: software engineers, new graduates, nurses moving into administration, construction managers, electricians, executives, and so on. Nothing in the engine assumes an industry, title, place or salary. All of that lives in your profile.
 
-**It prepares; you act.** The agent never submits an application, sends a message, contacts anyone, shares your data, or accepts anything without your explicit approval. It never invents experience. See [docs/safety.md](docs/safety.md).
+**In live sessions it prepares; you act.** It never submits, sends, contacts anyone, shares your data or accepts anything without your yes. It never invents experience. The optional **morning routine** runs unattended and acts on what you pre-approve during setup: it submits clean applications, emails and messages the recruiter and hiring manager for each one, and thanks every company that says no. See [docs/safety.md](docs/safety.md).
+
+This is Bingo Solutions' copy of the MIT-licensed [job-search-agent](https://github.com/Rlizeify/job-search-agent), with the morning routine, current-employer and top-target-company handling, and the tools in `tools/` added.
+
+## Morning routine
+After setup, render your routine and paste it into a new local scheduled task in the Claude desktop app (daily, early morning):
+```bash
+python jsa.py --user <id> schedule render morning-routine --out morning-routine.txt
+```
+It needs Claude in Chrome, with you signed in to LinkedIn and to the personal mailbox it sends from. Every morning it writes `reports/<date>-morning.md`: who answered, questions for you, what was submitted, what needs you, and the outreach sent, held and bounced. Limits live in `automation.morning_routine` in your profile.
 
 ## How it works
 ```
@@ -26,7 +35,7 @@ Full design: [docs/architecture.md](docs/architecture.md).
 
 ## Quick start
 ```bash
-git clone https://github.com/<you>/job-search-agent.git
+git clone https://github.com/bingosolutions/job-search-agent.git
 cd job-search-agent
 python -m pip install -e .          # or: pip install -r requirements.txt
 python jsa.py skill install-onboarding
@@ -58,6 +67,7 @@ skills/job-search/        generic personal-skill template (SKILL.md.tmpl)
 workflows/                playbooks: discovery, evaluation, resume tailoring, applications,
                           interview prep, follow-ups, scheduled runs, profile updates
 core/                     capability map and ATS form-filling playbooks
+tools/                    guessed-email checker (email_check.py) and resume/letter PDFs (make_pdfs.py)
 configuration/            annotated example profile and integrations config
 examples/                 six hypothetical users across very different careers
 tests/                    onboarding, profile validation, industry-agnostic, engine, privacy
@@ -81,3 +91,10 @@ docs/                     architecture, installation, configuration, scheduling,
 
 ## License
 MIT. See [LICENSE](LICENSE).
+
+## Build and test
+```bash
+python -m pip install -e '.[dev]'
+python -m pytest
+```
+Plan and architecture: [docs/plan.md](docs/plan.md), [docs/adr/0001-engine-plus-morning-routine.md](docs/adr/0001-engine-plus-morning-routine.md). What only a real run can confirm: [docs/live-checks.md](docs/live-checks.md).

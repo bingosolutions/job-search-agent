@@ -110,12 +110,41 @@ def c_content(job, prof):
     return score, "; ".join(parts) or "no preferred-work keywords found"
 
 
+_US_WORDS = {"us", "usa", "u s", "united states", "america", "amer", "americas", "north america", "na",
+             "nationwide", "anywhere", "global", "worldwide"}
+_FILLER = re.compile(r"\b(remote|friendly|first|eligible|travel|required|option|optional|fully|100|based|only|or|and|in|the|within|hybrid|work|from|home)\b")
+
+
+def _remote_fit(job, loc):
+    """How well a job fits a 'Remote' target: 1 open to the candidate, 0.5 unclear, 0 remote somewhere else.
+
+    A posting that says "Remote" but ties it to another place ("Remote - California", "Ontario - Remote")
+    is not open to someone who lives outside that place.
+    """
+    jl = (job.get("location") or "").lower()
+    flagged = job.get("work_arrangement") == "remote"
+    if not jl:
+        return 1.0 if flagged else 0.0
+    ok = _US_WORDS | {a.lower().replace(".", " ").strip() for a in loc.get("aliases", [])}
+    best = 0.0
+    for seg in re.split(r"[;|]|\bor\b", jl):
+        rest = re.sub(r"\s+", " ", _FILLER.sub(" ", re.sub(r"[^a-z0-9 ]", " ", seg.replace(".", " ")))).strip()
+        if "remote" in seg:
+            best = max(best, 1.0 if (not rest or rest in ok) else 0.0)
+        elif flagged and rest in ok:
+            best = max(best, 1.0)
+    if best == 0.0 and flagged and "remote" not in jl:
+        return 0.5  # marked remote, but the listed location is a specific place: needs a look
+    return best
+
+
 def _location_hit(job, loc):
+    """Return 0..1: how well the job's location matches this target location."""
     jl = (job.get("location") or "").lower()
     names = [loc["name"]] + loc.get("aliases", [])
     if loc["name"].lower() == "remote":
-        return job.get("work_arrangement") == "remote" or "remote" in jl
-    return any(n.lower() in jl for n in names if n)
+        return _remote_fit(job, loc)
+    return 1.0 if any(n.lower() in jl for n in names if n) else 0.0
 
 
 def c_location(job, prof):
@@ -127,12 +156,15 @@ def c_location(job, prof):
     weights = {"primary": 1.0, "secondary": 0.75, "acceptable": 0.5}
     best = None
     for loc in locs:
-        if _location_hit(job, loc):
-            w = weights.get(loc.get("priority", "acceptable"), 0.5)
+        fit = _location_hit(job, loc)
+        if fit:
+            w = weights.get(loc.get("priority", "acceptable"), 0.5) * fit
             if best is None or w > best[0]:
-                best = (w, loc["name"])
+                best = (w, loc["name"], fit, loc.get("priority", "acceptable"))
     if best:
-        return best[0], f"in {best[1]} ({'primary' if best[0] == 1 else 'secondary' if best[0] == .75 else 'acceptable'} area)"
+        if best[2] < 1:
+            return best[0], f"marked remote but listed in {job.get('location')}: check that it is open to you"
+        return best[0], f"in {best[1]} ({best[3]} area)"
     reloc = prof["objectives"].get("relocation", {})
     if reloc.get("willing"):
         return 0.25, f"outside target areas ({job.get('location')}); would need relocation"
@@ -290,6 +322,9 @@ def evaluate(job: dict, prof: dict) -> dict:
     for c in ob.get("companies_avoid", []):
         if c and c.lower() in company:
             excluded.append(f"company on your avoid list ({c})")
+    for emp in prof.get("application", {}).get("current_employers", []):
+        if emp["name"].lower() in company:
+            excluded.append(f"your current employer ({emp['name']})")
     bad_title = _hits(job.get("title", ""), ob.get("title_keywords_exclude"))
     if bad_title:
         excluded.append(f"title contains excluded word(s): {', '.join(bad_title)}")

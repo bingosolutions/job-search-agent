@@ -154,7 +154,11 @@
             }}
           }
         },
-        "companies_target": {"type": "array", "items": {"type": "string"}},
+        "companies_target": {"type": "array", "items": {"type": "string"}, "description": "Companies the user most wants to work for, top choice first. Searched first every run."},
+        "company_groups": {"type": "array", "description": "Competitor groups. When one company in a group has a fitting role, check every company in that group.", "items": {
+          "type": "object", "required": ["name", "companies"], "additionalProperties": false,
+          "properties": {"name": {"type": "string"}, "companies": {"type": "array", "minItems": 1, "items": {"type": "string"}}}
+        }},
         "companies_avoid": {"type": "array", "items": {"type": "string"}},
         "company_size_preference": {"type": "array", "items": {"enum": ["startup", "small", "mid", "large", "enterprise", "public_sector", "nonprofit", "any"]}},
         "travel": {
@@ -257,6 +261,14 @@
         },
         "private_topics": {"type": "array", "items": {"type": "string"}, "description": "Never mention these in employer-facing text."},
         "people_to_avoid": {"type": "array", "items": {"type": "string"}, "description": "Never suggest contacting these people or networks."},
+        "current_employers": {"type": "array", "description": "Every company the user works for now. Never contacted, never applied to, never a reference.", "items": {
+          "type": "object", "required": ["name", "mention"], "additionalProperties": false,
+          "properties": {
+            "name": {"type": "string", "minLength": 1},
+            "mention": {"enum": ["never", "resume_only"], "description": "never: leave it out of everything employers see. resume_only: list it as a position, but never name it in letters, answers or outreach."},
+            "refer_to_as": {"type": "string", "description": "How to refer to it where it can't be named, e.g. 'my current company'."}
+          }
+        }},
         "standard_answers": {"type": "array", "items": {
           "type": "object", "required": ["question", "answer"], "additionalProperties": false,
           "properties": {"question": {"type": "string"}, "answer": {"type": "string"}, "approved": {"type": "boolean"}}
@@ -300,6 +312,11 @@
             {"contains": {"const": "make_commitment"}}
           ],
           "description": "Locked: these six must always be present."
+        },
+        "standing_approvals": {
+          "type": "array", "uniqueItems": true,
+          "items": {"enum": ["submit_clean_applications", "email_outreach", "linkedin_outreach", "rejection_thank_you"]},
+          "description": "Actions the user pre-approved for the unattended morning routine only. Live sessions still ask."
         }
       }
     },
@@ -311,12 +328,23 @@
         "schedules": {"type": "array", "items": {
           "type": "object", "required": ["task"], "additionalProperties": false,
           "properties": {
-            "task": {"enum": ["daily-search", "career-page-watch", "followup-check", "deadline-check", "inbox-check", "weekly-report"]},
+            "task": {"enum": ["daily-search", "career-page-watch", "followup-check", "deadline-check", "inbox-check", "weekly-report", "morning-routine"]},
             "when": {"type": "string", "description": "Human-readable, e.g. 'weekdays 8am'."},
             "enabled": {"type": "boolean"}
           }
         }},
         "notify": {"enum": ["only_on_change", "always", "never"]},
+        "morning_routine": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "applications_per_day": {"type": "integer", "minimum": 1, "maximum": 25},
+            "emails_per_day": {"type": "integer", "minimum": 0, "maximum": 50},
+            "linkedin_profile_visits": {"type": "integer", "minimum": 0, "maximum": 20},
+            "bounce_stop_percent": {"type": "number", "minimum": 1, "maximum": 25},
+            "sender_email": {"type": "string", "description": "The personal mailbox outreach is sent from, in Chrome. Never a work mailbox."},
+            "linkedin_search_terms": {"type": "array", "items": {"type": "string"}}
+          }
+        },
         "integrations": {
           "type": "object", "additionalProperties": false,
           "properties": {

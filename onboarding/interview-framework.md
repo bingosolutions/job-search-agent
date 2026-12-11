@@ -18,6 +18,7 @@ This is a map, not a script. Ask what this person needs, in this order, and skip
 
 **Ask if relevant:**
 - **Employed:** is the search confidential? This decides whether the agent may ever mention their current employer, and "may we contact your current employer" answers.
+- **Every company they work for now**, including side businesses, family businesses and companies they own part of. For each, ask: may it appear on the resume, or never anywhere? How should letters and outreach refer to it ("my current company")? These go in `application.current_employers`: the agent never contacts anyone there, never applies there and never lists anyone there as a reference.
 - **Unemployed:** how urgent is it? This decides whether to favor speed or fit.
 - **Student or new graduate:** graduation date, internships, GPA (only if they want it used).
 - **Career changer:** what they're moving from and to, and what transfers. Note the titles they're leaving; those postings get blocked or capped (see `profile-generation.md`).
@@ -61,6 +62,7 @@ This is a map, not a script. Ask what this person needs, in this order, and skip
 **Ask if relevant:**
 - **Several locations with different costs of living:** a floor per location (location overrides).
 - **Commission, bonus or equity roles:** how much variable pay is acceptable.
+- **A top target company.** Ask: "Is there one company you'd most like to work for? Any others close behind?" Record them in order, top choice first. Then ask who their competitors are, and save each set as a competitor group: when one company in a group has a fitting role, the agent checks them all.
 - **Specific companies to target**, and companies or networks to avoid (former employers, competitors, people they shouldn't be seen talking to).
 - **Company size or stage preference.**
 - **Mission or values constraints**, such as no tobacco, or public sector only.
@@ -99,11 +101,12 @@ This is a map, not a script. Ask what this person needs, in this order, and skip
 - **Interview prep depth** (brief, standard, deep), plus extras like a salary benchmark, commute check, or cost-of-living comparison.
 
 ## G. Permissions and automation
-- **Browser tools.** If available, may the agent prefill application forms? It never submits.
+- **Browser tools.** If available, may the agent prefill application forms?
 - **Email.** If a connector is available, may the agent read job-related email to update statuses? This is read-only.
 - **Scheduled runs:** which ones (daily search, career-page watch, follow-up check, deadline check, inbox check, weekly report) and when.
 - **Notifications:** only when something changes, always, or never.
-- **Confirm the locked approvals.** Tell them the agent will always ask before it submits, sends, contacts anyone, shares their data, accepts offers or makes commitments, and that this can't be turned off.
+- **Morning routine.** Offer the unattended morning run (`morning-routine`): it picks the day's best roles, applies, and reaches out to each recruiter and hiring manager. Ask which of these it may do on its own, each a separate yes: submit clean applications, send outreach email, send LinkedIn connection notes and messages, reply with a thank-you to each rejection. Each yes goes in `permissions.standing_approvals`. For email, get the personal address it sends from (never a work mailbox) and confirm the daily limits (default 10 applications, 35 emails, 10 LinkedIn profile visits, stop at 10% bounces).
+- **Confirm the locked approvals.** Tell them that in live sessions the agent always asks before it submits, sends, contacts anyone, shares their data, accepts offers or makes commitments, and that this can't be turned off. Only the morning routine acts on its own, and only for what they pre-approved.
 
 ## Keeping it short
 - **Documents first.** A good resume answers most of group B.
