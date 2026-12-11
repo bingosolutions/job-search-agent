@@ -40,7 +40,76 @@ Not in v1: a hosted tracker page; Windows support for the PDF tool.
 | 3 | Remote-location scoring fix and network-error handling in discovery | 0.5 | ATS board fetch | ✅ #1, 2026-12-11 |
 | 4 | Guessed-email checker and resume/cover-letter PDF tool | 0.5 | MX lookup, Chrome print | ✅ #1, 2026-12-11 |
 
-## Phase 3: Hand off
+## Phase 3: v2 improvements
+
+Each group is one PR, built in parallel worktrees and merged in order A to G. A group's logic lives in its own module; shared files (schema, `profile.py`, `schedule.py`, `cli.py`) only get small additions.
+
+### Group A: safety and reliability
+
+| Step | Work | Days | Calls to verify live | Status |
+|---|---|---|---|---|
+| A1 | Dry-run mode: the whole morning routine without submitting or sending (#24) | 0.5 | none | ⬜ |
+| A2 | Pause switch: one profile flag stops all sending at once (#25) | 0.5 | none | ⬜ |
+| A3 | Run log and recovery: the next run resumes unfinished forms and emails (#26) | 1 | none | ⬜ |
+| A4 | Mailbox health: bounce rate over time lowers the daily email limit (#15) | 0.5 | Gmail bounce search | ⬜ |
+| A5 | Email-format cache per company domain (#16) | 0.5 | none | ⬜ |
+
+### Group B: funnel and strategy
+
+| Step | Work | Days | Calls to verify live | Status |
+|---|---|---|---|---|
+| B1 | Funnel report: applied, replied, interviewed by role type, company group, channel, cover letter, contact (#1) | 1 | none | ⬜ |
+| B2 | Weekly strategy review task that proposes profile changes for approval (#2) | 0.5 | none | ⬜ |
+| B3 | Variant testing for cover-letter openings and outreach styles (#3) | 0.5 | none | ⬜ |
+| B4 | Fit-first ranking from reply rates (#4) | 0.5 | none | ⬜ |
+| B5 | No-interview check: flag a group after N applications with no replies (#5) | 0.5 | none | ⬜ |
+
+### Group C: application quality
+
+| Step | Work | Days | Calls to verify live | Status |
+|---|---|---|---|---|
+| C1 | Headline facts in the profile, led with in every draft (#6) | 0.5 | none | ⬜ |
+| C2 | Products used: yes, no and ask lists; ask blocks submit (#7) | 0.5 | none | ⬜ |
+| C3 | Saved form answers: employer addresses, name pronunciation, start date (#8) | 0.5 | none | ⬜ |
+| C4 | Resume templates and a one-page check (#9) | 0.5 | Chrome print | ⬜ |
+| C5 | Posting keyword match check from verified facts only (#10) | 0.5 | none | ⬜ |
+| C6 | Portfolio links per role type (#11) | 0.25 | none | ⬜ |
+
+### Group D: outreach
+
+| Step | Work | Days | Calls to verify live | Status |
+|---|---|---|---|---|
+| D1 | Follow-up timing: a nudge after N days, then stop (#12) | 0.5 | none | ⬜ |
+| D2 | Pre-approved thank-you queue (#13) | 0.5 | LinkedIn message | ⬜ |
+| D3 | Referral finder: 1st-degree connections at the company, referral ask drafted (#14) | 0.5 | LinkedIn connections | ⬜ |
+
+### Group E: interviews and offers
+
+| Step | Work | Days | Calls to verify live | Status |
+|---|---|---|---|---|
+| E1 | Interview prep brief when a yes arrives (#17) | 0.5 | none | ⬜ |
+| E2 | Scheduling helper: time offers from availability windows in the profile, no calendar connector (#18) | 0.5 | none | ⬜ |
+| E3 | Offer comparison (#19) | 0.5 | none | ⬜ |
+| E4 | Salary research per role for pay questions (#20) | 0.5 | Web search | ⬜ |
+
+### Group F: visibility
+
+| Step | Work | Days | Calls to verify live | Status |
+|---|---|---|---|---|
+| F1 | Private pipeline page as a local HTML file (#21) | 0.5 | Browser render | ⬜ |
+| F2 | Phone summary: short morning notification (#22) | 0.25 | Notification | ⬜ |
+| F3 | Answer-everything page: all open questions in one form, imported to the answers file (#23) | 0.5 | Browser render | ⬜ |
+
+### Group G: operations
+
+| Step | Work | Days | Calls to verify live | Status |
+|---|---|---|---|---|
+| G1 | Live-check runner for `docs/live-checks.md` (#27) | 0.5 | Forms, Gmail, LinkedIn | ⬜ |
+| G2 | Importer from an existing setup, run only as a dry run into a preview folder (#28) | 1 | none | ⬜ |
+| G3 | Multi-user: list users, render every user's routine (#29) | 0.25 | none | ⬜ |
+| G4 | Bingo product docs: client setup guide and offer one-pager, no pricing (#30) | 0.25 | none | ⬜ |
+
+## Phase 4: Hand off
 
 | # | Work | Status |
 |---|---|---|
