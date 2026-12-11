@@ -87,18 +87,18 @@ Each group is one PR, built in parallel worktrees and merged in order A to G. A 
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| E1 | Interview prep brief when a yes arrives (idea 17) | 0.5 | none | ⬜ |
-| E2 | Scheduling helper: time offers from availability windows in the profile, no calendar connector (idea 18) | 0.5 | none | ⬜ |
-| E3 | Offer comparison (idea 19) | 0.5 | none | ⬜ |
-| E4 | Salary research per role for pay questions (idea 20) | 0.5 | Web search | ⬜ |
+| E1 | Interview prep brief when a yes arrives (idea 17) | 0.5 | none | ✅ #7, 2026-12-11 |
+| E2 | Scheduling helper: time offers from availability windows in the profile, no calendar connector (idea 18) | 0.5 | none | ✅ #7, 2026-12-11 |
+| E3 | Offer comparison (idea 19) | 0.5 | none | ✅ #7, 2026-12-11 |
+| E4 | Salary research per role for pay questions (idea 20) | 0.5 | Web search | ✅ #7, 2026-12-11 |
 
 ### Group F: visibility
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| F1 | Private pipeline page as a local HTML file (idea 21) | 0.5 | Browser render | ⬜ |
-| F2 | Phone summary: short morning notification (idea 22) | 0.25 | Notification | ⬜ |
-| F3 | Answer-everything page: all open questions in one form, imported to the answers file (idea 23) | 0.5 | Browser render | ⬜ |
+| F1 | Private pipeline page as a local HTML file (idea 21) | 0.5 | Browser render | ✅ #3, 2026-12-11 |
+| F2 | Phone summary: short morning notification (idea 22) | 0.25 | Notification | ✅ #3, 2026-12-11 |
+| F3 | Answer-everything page: all open questions in one form, imported to the answers file (idea 23) | 0.5 | Browser render | ✅ #3, 2026-12-11 |
 
 ### Group G: operations
 
