@@ -108,6 +108,7 @@ Each group is one PR, built in parallel worktrees and merged in order A to G. A 
 | G2 | Importer from an existing setup, run only as a dry run into a preview folder (idea 28) | 1 | none | ✅ #9, 2026-12-11 |
 | G3 | Multi-user: list users, render every user's routine (idea 29) | 0.25 | none | ✅ #9, 2026-12-11 |
 | G4 | Bingo product docs: client setup guide and offer one-pager, no pricing (idea 30) | 0.25 | none | ✅ #9, 2026-12-11 |
+| G5 | Importer writes Group C's field names (`form_answers.employer_addresses`, `background.products_used`) | 0.25 | none | 🔄 |
 
 ## Phase 4: Hand off
 

@@ -45,8 +45,9 @@ def test_profile_additions(preview):
     assert "Date of birth" not in answers
     assert ap["current_employers"] == [{"name": "Maple Widget Co", "mention": "never"},
                                        {"name": "Black and Tan Bakery", "mention": "never"}]
-    assert ap["employer_addresses"][1] == {"employer": "Old Gadget LLC", "address": "22 Fake Street, Shelbyville"}
-    assert ap["products_used"] == {"yes": ["Salesforce"], "no": ["Procore"], "ask": ["HubSpot"]}
+    assert ap["form_answers"]["employer_addresses"][1] == {"employer": "Old Gadget LLC",
+                                                          "street": "22 Fake Street, Shelbyville"}
+    assert add["background"]["products_used"] == {"used": ["Salesforce"], "not_used": ["Procore"]}
     assert add["objectives"]["company_groups"] == [
         {"name": "Widgets", "companies": ["Acme Widgets", "Globex Widgets", "Initech"]}]
     assert add["user"]["contact"] == {"email": "robin.sample@example.com", "phone": "(555) 010-0199"}
@@ -58,8 +59,9 @@ def test_additions_validate_in_a_profile(preview, home):
     add = yaml.safe_load((out / "profile-additions.yaml").read_text(encoding="utf-8"))
     uid = install_example("new-grad-marketing")
     prof = P.load(paths.profile_path(uid))
-    for key in ("standard_answers", "current_employers"):
+    for key in ("standard_answers", "current_employers", "form_answers"):
         prof["application"][key] = add["application"][key]
+    prof["background"]["products_used"] = add["background"]["products_used"]
     prof["objectives"]["company_groups"] = add["objectives"]["company_groups"]
     prof["user"].setdefault("contact", {}).update(add["user"]["contact"])
     assert P.validate(prof) == []
@@ -116,3 +118,9 @@ def test_missing_files_are_reported(home, tmp_path):
 def test_cli_import(home, tmp_path, capsys):
     run_cli("import", "--from-dir", str(OLD), "--out", str(tmp_path / "p"))
     assert '"outreach": 2' in capsys.readouterr().out
+
+
+def test_address_is_split_into_profile_fields():
+    assert importer._address("Acme", "1 Main St, Springfield, IL 62701") == {
+        "employer": "Acme", "street": "1 Main St", "city": "Springfield", "region": "IL", "postal_code": "62701"}
+    assert importer._address("Acme", "Building 4, North campus") == {"employer": "Acme", "street": "Building 4, North campus"}

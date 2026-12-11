@@ -102,11 +102,20 @@ def _yes_no(answer: str) -> str | None:
     return {"yes": "yes", "no": "no", "ask": "ask", "unsure": "ask"}.get(word)
 
 
+ADDRESS = re.compile(r"^(?P<street>[^,]+),\s*(?P<city>[^,]+),\s*(?P<region>[A-Za-z]{2})\.?\s+(?P<postal_code>\d{5}(?:-\d{4})?)$")
+
+
+def _address(employer: str, value: str) -> dict:
+    """An employer address in the profile's fields; anything not shaped "street, city, ST 12345" stays in street."""
+    m = ADDRESS.match(value.strip())
+    return {"employer": employer, **(m.groupdict() if m else {"street": value.strip()})}
+
+
 def parse_answers(text: str) -> tuple[dict, list[str]]:
     """Profile additions from the answers file, plus a list of what could not be mapped."""
     answers: dict[str, dict] = {}
     contact, employers, addresses, groups = {}, [], [], []
-    products = {"yes": [], "no": [], "ask": []}
+    products = {"yes": [], "no": []}
     unmapped: list[str] = []
 
     def answer(question, value):
@@ -152,7 +161,12 @@ def parse_answers(text: str) -> tuple[dict, list[str]]:
             elif label_n in ("current employer", "current employers"):
                 employers += [{"name": n.strip(), "mention": "never"} for n in re.split(r"[,;]", value) if n.strip()]
             elif "address" in h and "employer" in h:
-                addresses.append({"employer": label, "address": value})
+                addresses.append(_address(label, value))
+                if "street" in addresses[-1] and "city" not in addresses[-1]:
+                    unmapped.append(f"{heading}: {label}: address kept whole in street; split city, region and "
+                                    "postal code by hand")
+            elif "product" in h and _yes_no(value) == "ask":
+                unmapped.append(f"{heading}: {label}: marked ask, so it stays off both product lists and is asked")
             elif "product" in h and _yes_no(value):
                 products[_yes_no(value)].append(label)
             elif ("competitor" in h or "company group" in h) and "," in value:
@@ -170,12 +184,13 @@ def parse_answers(text: str) -> tuple[dict, list[str]]:
     if employers:
         application["current_employers"] = employers
     if addresses:
-        application["employer_addresses"] = addresses
-    if any(products.values()):
-        application["products_used"] = {k: v for k, v in products.items() if v}
+        application["form_answers"] = {"employer_addresses": addresses}
     additions = {}
     if contact:
         additions["user"] = {"contact": contact}
+    if any(products.values()):
+        additions["background"] = {"products_used": {k: v for k, v in
+                                                     (("used", products["yes"]), ("not_used", products["no"])) if v}}
     if application:
         additions["application"] = application
     if groups:
@@ -258,8 +273,8 @@ def run(source: Path, out: Path) -> dict:
             "standard_answers": len(ap.get("standard_answers", [])),
             "contact": len(additions.get("user", {}).get("contact", {})),
             "current_employers": len(ap.get("current_employers", [])),
-            "employer_addresses": len(ap.get("employer_addresses", [])),
-            "products_used": sum(len(v) for v in ap.get("products_used", {}).values()),
+            "employer_addresses": len(ap.get("form_answers", {}).get("employer_addresses", [])),
+            "products_used": sum(len(v) for v in additions.get("background", {}).get("products_used", {}).values()),
             "company_groups": len(additions.get("objectives", {}).get("company_groups", [])),
         }
         counts["answers_unmapped"] = len(unmapped)
