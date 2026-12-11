@@ -14,6 +14,9 @@ user:
   contact:                       # only used to prefill forms, with your approval
     email: taylor@example.com
     linkedin: https://www.linkedin.com/in/taylor-example
+    portfolio: https://taylor.example.com
+    links_by_role:               # first entry whose word is in the job title wins; else portfolio + linkedin
+      - {match: [account manager, account executive], links: ["https://taylor.example.com/renewals-case-study"]}
   work_authorization: US citizen
   employment_status: employed    # employed | unemployed | student | self-employed | contract | other
   availability:
@@ -37,10 +40,14 @@ background:
   positions:
     - {title: Customer Success Manager, employer: Cloudly, start: "2021-01", end: null, fact_ids: [f1]}
   facts:                         # the ONLY accomplishments drafts may claim
-    - {id: f1, text: "Kept gross retention at 96% across a $3M book of 40 accounts", source: resume, verified: true}
+    - {id: f1, text: "Kept gross retention at 96% across a $3M book of 40 accounts", source: resume, verified: true, headline: true}
+    # headline: true marks the numbers a recruiter would notice most; drafts lead with them
     # source: resume | user | linkedin | document | inferred; verified=false means "assumption, ask first"
   documents:
     - {type: resume, path: documents/resume.docx}
+  products_used:                 # anything on neither list is asked, never claimed or denied
+    used: [Salesforce, {name: Gainsight, where: Cloudly, how_much: daily for 3 years}]
+    not_used: [HubSpot]
 
 objectives:
   summary: Account manager or senior CSM at a mid-size SaaS company, remote or Portland hybrid.
@@ -100,7 +107,7 @@ search:
   frequency: weekdays
 
 application:
-  resume: {master_path: documents/resume.docx, format: docx, tailoring: light, max_pages: 2}
+  resume: {master_path: documents/resume.docx, format: docx, tailoring: light, max_pages: 2, template: classic}
   cover_letter: {when: strong_matches, length_words: 220, tone: warm and direct}
   writing_style: {voice: "plain, warm, specific", avoid: [buzzwords, "rockstar"]}
   private_topics: []
@@ -108,6 +115,11 @@ application:
   standard_answers:
     - {question: "Do you require visa sponsorship?", answer: "No", approved: true}
     - {question: "May we contact your current employer?", answer: "No", approved: true}
+  form_answers:
+    employer_addresses:
+      - {employer: Cloudly, street: 100 Example Ave, city: Portland, region: OR, postal_code: "97201", country: US}
+    name_pronunciation: TAY-lur
+    start_date: {policy: earliest_option, letter_phrasing: "I can start two weeks after an offer."}  # earliest_option | specific_date | ask
   demographic_questions: decline        # decline | ask_each_time | use_standard_answers
   followup: {days_after_apply: 7, days_after_interview: 2, max_followups: 2}
   interview_prep: {depth: standard, include: [salary benchmark]}

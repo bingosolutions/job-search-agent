@@ -367,6 +367,7 @@ def cmd_links(args):
 def cmd_draft_check(args):
     from .draftcheck import check
     from .extract import extract_text
+    from .quality import headline_warnings
     user = paths.resolve_user(args.user)
     prof = _load_profile(user)
     draft = extract_text(args.file)
@@ -375,9 +376,31 @@ def cmd_draft_check(args):
         job = json.loads(Path(args.job_file).read_text(encoding="utf-8"))
         job_text = f"{job.get('title', '')} {job.get('company', '')} {job.get('description', '')}"
     res = check(draft, prof, job_text, args.kind)
+    res["warnings"] = headline_warnings(draft, prof, args.kind)
     _out(res)
     if not res["ok"]:
         sys.exit(2)
+
+
+def cmd_products(args):
+    from . import quality
+    user = paths.resolve_user(args.user)
+    res = quality.product_status(_load_profile(user), args.name, quality.read_answers(paths.user_dir(user)))
+    print(quality.product_line(res))
+
+
+def cmd_keywords(args):
+    from .extract import extract_text
+    from .quality import keyword_match
+    user = paths.resolve_user(args.user)
+    draft = extract_text(args.draft) if args.draft else None
+    _out(keyword_match(_read_jobs(args)[0], _load_profile(user), draft))
+
+
+def cmd_links_for(args):
+    from .quality import links_for
+    user = paths.resolve_user(args.user)
+    _out(links_for(_load_profile(user), _read_jobs(args)[0]))
 
 
 def cmd_skill(args):
@@ -695,9 +718,23 @@ def build_parser() -> argparse.ArgumentParser:
     s = add("draft-check", help="flag unverifiable claims in a draft")
     s.add_argument("file")
     s.add_argument("--job-file")
-    s.add_argument("--kind", choices=["resume", "other"], default="other",
-                   help="resume allows naming resume_only current employers")
+    s.add_argument("--kind", choices=["resume", "answer", "other"], default="other",
+                   help="resume allows naming resume_only current employers; answer skips the headline-fact warning")
     s.set_defaults(fn=cmd_draft_check)
+
+    s = add("products", help="may a draft say the user used a product? yes, no or ask")
+    s.add_argument("action", choices=["check"])
+    s.add_argument("name")
+    s.set_defaults(fn=cmd_products)
+
+    s = add("keywords", help="posting terms the profile backs, and the gaps")
+    s.add_argument("--job-file", required=True, help="JSON file, or - for stdin")
+    s.add_argument("--draft", help="a draft to check for the terms")
+    s.set_defaults(fn=cmd_keywords)
+
+    s = add("links-for", help="links to give for a posting's role type")
+    s.add_argument("--job-file", required=True, help="JSON file, or - for stdin")
+    s.set_defaults(fn=cmd_links_for)
 
     s = add("skill", help="install/uninstall/list/render personalized skills")
     s.add_argument("action", choices=["install", "uninstall", "install-onboarding", "list", "render"])
