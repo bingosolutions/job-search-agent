@@ -79,9 +79,9 @@ Each group is one PR, built in parallel worktrees and merged in order A to G. A 
 
 | Step | Work | Days | Calls to verify live | Status |
 |---|---|---|---|---|
-| D1 | Follow-up timing: a nudge after N days, then stop (idea 12) | 0.5 | none | 🔄 #5 |
-| D2 | Pre-approved thank-you queue (idea 13) | 0.5 | LinkedIn message | 🔄 #5 |
-| D3 | Referral finder: 1st-degree connections at the company, referral ask drafted (idea 14) | 0.5 | LinkedIn connections | 🔄 #5 |
+| D1 | Follow-up timing: a nudge after N days, then stop (idea 12) | 0.5 | none | ✅ #5, 2026-12-11 |
+| D2 | Pre-approved thank-you queue (idea 13) | 0.5 | LinkedIn message | ✅ #5, 2026-12-11 |
+| D3 | Referral finder: 1st-degree connections at the company, referral ask drafted (idea 14) | 0.5 | LinkedIn connections | ✅ #5, 2026-12-11 |
 
 ### Group E: interviews and offers
 
