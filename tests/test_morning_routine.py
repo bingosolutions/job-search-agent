@@ -108,3 +108,10 @@ def test_morning_routine_refuses_an_invalid_profile(home):
 def test_morning_routine_skips_gmail_without_a_sender(home):
     uid = install_example("new-grad-marketing")
     assert "skip Gmail" in render("morning-routine", uid)
+
+
+def test_morning_routine_never_edits_the_profile(home):
+    uid = install_example("new-grad-marketing")
+    text = render("morning-routine", uid)
+    assert "to the profile's company_groups" not in text
+    assert "Proposed profile changes" in text
