@@ -233,6 +233,61 @@ def cmd_followups(args):
     _out(followups(_tracker(user, prof), prof))
 
 
+def cmd_nudges(args):
+    from . import outreach
+    user = paths.resolve_user(args.user)
+    prof = _load_profile(user)
+    rows = outreach.read_rows(paths.user_dir(user) / "outreach.csv")
+    _out(outreach.nudges_due(rows, _tracker(user, prof).rows, prof))
+
+
+def cmd_thanks(args):
+    from . import outreach as O
+    user = paths.resolve_user(args.user)
+    path = paths.user_dir(user) / "thank-you-queue.csv"
+    rows = O.read_rows(path)
+    try:
+        if args.action == "add":
+            text = sys.stdin.read() if args.text_file == "-" else Path(args.text_file).read_text(encoding="utf-8")
+            row = O.thanks_add(rows, _load_profile(user), args.person, args.company, args.channel, args.to,
+                               text.strip(), args.notes or "")
+        elif args.action == "approve":
+            row = O.thanks_approve(rows, args.id)
+        elif args.action == "mark-sent":
+            row = O.thanks_mark_sent(rows, args.id)
+        else:
+            shown = [dict(r, ready=O.thanks_ready(r)) for r in rows if not args.ready or O.thanks_ready(r)]
+            if args.json:
+                _out(shown)
+                return
+            for r in shown:
+                state = "sent" if r["status"] == "sent" else "ready" if r["ready"] else "needs approval"
+                print(f"{r['id']}  {state:<15} {r['person']} ({r['company']}, {r['channel']}): {' '.join(r['text'].split())[:60]}")
+            return
+    except (KeyError, ValueError) as e:
+        raise SystemExit(str(e))
+    O.write_rows(path, O.THANKS_COLUMNS, rows)
+    _out(row)
+
+
+def cmd_referrals(args):
+    from . import outreach as O
+    from .tracker import norm_company
+    user = paths.resolve_user(args.user)
+    path = paths.user_dir(user) / "referrals.csv"
+    rows = O.read_rows(path)
+    if args.action == "list":
+        _out([r for r in rows if not args.company or norm_company(r["company"]) == norm_company(args.company)])
+        return
+    try:
+        row = O.referral_add(rows, _load_profile(user), args.company, args.person, args.role or "", args.title or "",
+                             args.link or "", args.status, args.notes or "")
+    except ValueError as e:
+        raise SystemExit(str(e))
+    O.write_rows(path, O.REFERRAL_COLUMNS, rows)
+    _out(row)
+
+
 def cmd_report(args):
     import datetime as dt
     from .report import pipeline_report
@@ -366,6 +421,32 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(fn=cmd_track)
 
     add("followups", help="what needs a follow-up").set_defaults(fn=cmd_followups)
+    add("nudges", help="outreach emails due a follow-up nudge").set_defaults(fn=cmd_nudges)
+
+    s = add("thanks", help="thank-you queue: add/list/approve/mark-sent")
+    s.add_argument("action", choices=["add", "list", "approve", "mark-sent"])
+    s.add_argument("id", nargs="?")
+    s.add_argument("--person")
+    s.add_argument("--company")
+    s.add_argument("--channel", choices=["email", "linkedin"])
+    s.add_argument("--to", help="email address or LinkedIn profile link")
+    s.add_argument("--text-file", help="file with the exact text, or - for stdin")
+    s.add_argument("--notes")
+    s.add_argument("--ready", action="store_true", help="list only approved, unsent rows")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_thanks)
+
+    s = add("referrals", help="referral asks: add/list")
+    s.add_argument("action", choices=["add", "list"])
+    s.add_argument("--company")
+    s.add_argument("--person")
+    s.add_argument("--role")
+    s.add_argument("--title")
+    s.add_argument("--link")
+    s.add_argument("--status", default="found", choices=["found", "drafted", "sent", "replied", "no"])
+    s.add_argument("--notes")
+    s.set_defaults(fn=cmd_referrals)
+
     s = add("report", help="pipeline report")
     s.add_argument("--save", action="store_true")
     s.set_defaults(fn=cmd_report)
@@ -410,6 +491,13 @@ def main(argv=None):
         raise SystemExit("track update needs a row id")
     if args.cmd == "schedule" and args.action == "render" and not args.task:
         raise SystemExit("schedule render needs a task name")
+    if args.cmd == "thanks" and args.action == "add" and not all(
+            (args.person, args.company, args.channel, args.to, args.text_file)):
+        raise SystemExit("thanks add needs --person, --company, --channel, --to and --text-file")
+    if args.cmd == "thanks" and args.action in ("approve", "mark-sent") and not args.id:
+        raise SystemExit(f"thanks {args.action} needs a row id")
+    if args.cmd == "referrals" and args.action == "add" and not (args.company and args.person):
+        raise SystemExit("referrals add needs --company and --person")
     if args.cmd == "skill" and args.action == "uninstall" and not args.name:
         raise SystemExit("skill uninstall needs --name")
     args.fn(args)

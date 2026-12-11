@@ -18,7 +18,7 @@ After setup, render your routine and paste it into a new local scheduled task in
 ```bash
 python jsa.py --user <id> schedule render morning-routine --out morning-routine.txt
 ```
-It needs Claude in Chrome, with you signed in to LinkedIn and to the personal mailbox it sends from. Every morning it writes `reports/<date>-morning.md`: who answered, questions for you, what was submitted, what needs you, and the outreach sent, held and bounced. Limits live in `automation.morning_routine` in your profile.
+It needs Claude in Chrome, with you signed in to LinkedIn and to the personal mailbox it sends from. Every morning it writes `reports/<date>-morning.md`: who answered, questions for you, what was submitted, what needs you, and the outreach sent, held and bounced. Limits live in `automation.morning_routine` in your profile. It also nudges unanswered outreach emails, asks 1st-degree connections for referrals, and sends the thank-you notes you wrote and approved with `jsa thanks` ([workflows/follow-ups.md](workflows/follow-ups.md)).
 
 ## How it works
 ```
