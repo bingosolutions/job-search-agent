@@ -11,3 +11,6 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 ## Tools
 - `tools/email_check.py`: `dig` is installed and returns MX records.
 - `tools/make_pdfs.py`: Chrome prints the PDFs headless at `CHROME_PATH` or the default macOS path.
+
+## Operations
+- `jsa live-checks render`: a supervised Claude session with Claude in Chrome follows the prompt, stops before every Submit and Send, and writes the results file.

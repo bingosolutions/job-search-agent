@@ -20,6 +20,13 @@ python jsa.py --user <id> schedule render morning-routine --out morning-routine.
 ```
 It needs Claude in Chrome, with you signed in to LinkedIn and to the personal mailbox it sends from. Every morning it writes `reports/<date>-morning.md`: who answered, questions for you, what was submitted, what needs you, and the outreach sent, held and bounced. Limits live in `automation.morning_routine` in your profile.
 
+## Operations
+- `jsa users`: every user in the data folder, with profile status and scheduled tasks.
+- `jsa schedule render morning-routine --all --out-dir <folder>`: one routine per approved user.
+- `jsa live-checks render --out <file>`: a prompt for a supervised, read-only session that walks through [docs/live-checks.md](docs/live-checks.md) and records pass or fail per check.
+- `jsa import --from-dir <old folder> --out <preview folder>`: reads an older setup and writes the new-format files and an import report into the preview folder only.
+- Setting it up for a client: [docs/bingo/client-setup.md](docs/bingo/client-setup.md). The one-page offer: [docs/bingo/offer.md](docs/bingo/offer.md).
+
 ## How it works
 ```
 /job-search-setup  ──interview──▶  profile.yaml  ──jsa skill install──▶  /job-search
@@ -60,7 +67,8 @@ Details: [docs/installation.md](docs/installation.md) · [docs/configuration.md]
 ```
 jsa.py                    run the engine without installing (skills call this)
 src/jobsearch_agent/      core engine: profile, jobs, evaluate, discover, tracker, report,
-                          draftcheck, links, extract, skillgen, schedule, cli
+                          draftcheck, links, extract, skillgen, schedule, cli,
+                          livechecks, importer
 schemas/                  user-profile, job and tracker-row JSON Schemas
 onboarding/               the onboarding skill: SKILL.md, interview framework, profile mapping
 skills/job-search/        generic personal-skill template (SKILL.md.tmpl)
@@ -72,7 +80,7 @@ configuration/            annotated example profile and integrations config
 examples/                 six hypothetical users across very different careers
 tests/                    onboarding, profile validation, industry-agnostic, engine, privacy
 docs/                     architecture, installation, configuration, scheduling, integrations,
-                          safety, testing
+                          safety, testing; bingo/ for client setup and the offer
 ```
 
 ## Requirements

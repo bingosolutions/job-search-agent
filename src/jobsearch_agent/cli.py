@@ -300,6 +300,21 @@ def cmd_schedule(args):
     from . import schedule
     if args.action == "list":
         _out(schedule.TASKS); return
+    if args.all:
+        if args.task not in schedule.TASKS:
+            raise SystemExit(f"Unknown task '{args.task}'. Choose from: {', '.join(schedule.TASKS)}")
+        out_dir = Path(args.out_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        for user in paths.list_users():
+            try:
+                text = schedule.render(args.task, user)
+            except SystemExit as e:
+                print(f"Skipped {user}: {e}")
+                continue
+            dest = out_dir / f"{user}-{args.task}.txt"
+            dest.write_text(text, encoding="utf-8")
+            print(f"Wrote {dest}")
+        return
     user = paths.resolve_user(args.user)
     text = schedule.render(args.task, user)
     if args.out:
@@ -307,6 +322,45 @@ def cmd_schedule(args):
         print(f"Wrote {args.out}")
     else:
         print(text)
+
+
+def cmd_users(args):
+    from . import profile as P
+    rows = []
+    for u in paths.list_users():
+        try:
+            prof = P.load(paths.profile_path(u))
+        except ValueError as e:
+            rows.append({"id": u, "profile_status": "unreadable", "error": str(e)}); continue
+        schedules = [s for s in prof.get("automation", {}).get("schedules", []) if s.get("enabled", True)]
+        rows.append({"id": u, "name": prof.get("user", {}).get("name"), "profile_status": prof.get("profile_status"),
+                     "scheduled": [f"{s['task']} ({s.get('when', 'no time set')})" for s in schedules]})
+    if args.json:
+        _out(rows); return
+    if not rows:
+        print(f"No users in {paths.data_home()}."); return
+    for r in rows:
+        print(f"{r['id']:<20} {r['profile_status'] or '-':<11} {', '.join(r.get('scheduled') or []) or 'nothing scheduled'}")
+
+
+def cmd_live_checks(args):
+    import datetime as dt
+    from . import livechecks
+    items = livechecks.load()
+    if args.action == "list":
+        _out(items); return
+    text = livechecks.render(items, dt.date.today(), paths.data_home())
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        print(f"Wrote {args.out}")
+    else:
+        print(text)
+
+
+def cmd_import(args):
+    from . import importer
+    _out(importer.run(Path(args.from_dir).expanduser(), Path(args.out)))
+    print(f"Review {Path(args.out) / 'import-report.md'} before copying anything into a profile.")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -391,7 +445,23 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("action", choices=["render", "list"])
     s.add_argument("task", nargs="?")
     s.add_argument("--out")
+    s.add_argument("--all", action="store_true", help="render for every user with an approved profile")
+    s.add_argument("--out-dir", help="with --all: folder for one <user>-<task>.txt per user")
     s.set_defaults(fn=cmd_schedule)
+
+    s = add("users", help="every user in the data folder, profile status and scheduled task")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_users)
+
+    s = add("live-checks", help="list docs/live-checks.md items or render a read-only check prompt")
+    s.add_argument("action", choices=["list", "render"])
+    s.add_argument("--out")
+    s.set_defaults(fn=cmd_live_checks)
+
+    s = add("import", help="preview an older setup's files in the new format (writes only to --out)")
+    s.add_argument("--from-dir", required=True, help="the old setup folder (read only)")
+    s.add_argument("--out", required=True, help="preview folder, outside the data folder")
+    s.set_defaults(fn=cmd_import)
     return p
 
 
@@ -410,6 +480,8 @@ def main(argv=None):
         raise SystemExit("track update needs a row id")
     if args.cmd == "schedule" and args.action == "render" and not args.task:
         raise SystemExit("schedule render needs a task name")
+    if args.cmd == "schedule" and args.all and not args.out_dir:
+        raise SystemExit("schedule render --all needs --out-dir")
     if args.cmd == "skill" and args.action == "uninstall" and not args.name:
         raise SystemExit("skill uninstall needs --name")
     args.fn(args)
