@@ -36,7 +36,8 @@ def test_nudge_due_after_n_days_counts_from_the_last_send():
     [_row("2026-03-01", "sent"), _row("2026-03-05", "replied", channel="linkedin")],  # any reply, any channel
     [_row("2026-03-01", "sent"), _row("2026-03-05", "no")],
     [_row("2026-03-01", "sent"), _row("2026-03-01", "bounced")],
-    [_row("2026-03-01", "sent"), _row("2026-03-05", "no", person="Sam Lee")],  # the company said no
+    [_row("2026-03-01", "sent"), _row("2026-03-05", "no", person="")],  # the company said no
+    [_row("2026-03-01", "sent"), _row("2026-03-05", "replied", person="Sam Lee")],  # someone else there answered
     [_row("2026-03-01", "sent"), _row("2026-03-05", "Replied?")],  # unknown status: fail closed
     [_row("03/01/2026", "sent")],  # unreadable date: fail closed
     [_row("2026-03-01", "held")],  # never went out
@@ -66,6 +67,9 @@ def test_thank_you_queue_sends_only_approved_unchanged_text_once():
     r["text"] = "Thank you, Riley!"
     assert not O.thanks_ready(r)
     r["text"] = "Thank you, Riley."
+    r["address or link"] = "other@acme.example"
+    assert not O.thanks_ready(r)
+    r["address or link"] = "riley@acme.example"
     O.thanks_mark_sent(rows, "t1", TODAY)
     assert r["status"] == "sent" and "sent 2026-03-20" in r["notes"] and not O.thanks_ready(r)
     with pytest.raises(ValueError, match="already sent"):
@@ -134,5 +138,5 @@ def test_morning_routine_outreach_steps(home):
     assert "reply in that same thread" in text and "counts toward the day's email limit" in text
     assert "Send each referral ask as a LinkedIn message" in text
     assert "exactly as written" in text and "new email to the address from jordan@example.com" in text
-    assert "at most 5 of the 10 profile visits" in text
-    assert "Status is one of: sent, nudge, held, bounced, replied, no" in text
+    assert "at most 5 of the 10 profile visits" in " ".join(text.split())
+    assert "Status holds only one of: sent, nudge, held, bounced, replied, no" in text

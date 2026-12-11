@@ -76,7 +76,9 @@ def nudges_due(outreach: list[dict], tracker_rows: list[dict], prof: dict, today
     wait, cap = fu.get("days_after_apply", 7), fu.get("max_followups", 2)
     if cap <= 0:
         return []
-    said_no = {norm_company(r.get("company")) for r in outreach if (r.get("status") or "").strip().lower() == "no"}
+    # An answer from anyone at a company (or a no with no person, such as an ATS mail) ends every thread there.
+    answered = {norm_company(r.get("company")) for r in outreach
+                if (r.get("status") or "").strip().lower() in ("replied", "no")}
     stopped_roles = {(norm_company(r.get("company")), norm_title(r.get("role"))) for r in tracker_rows
                      if r.get("status") in _TRACKER_STOP}
     threads: dict[tuple, list[dict]] = {}
@@ -88,7 +90,7 @@ def nudges_due(outreach: list[dict], tracker_rows: list[dict], prof: dict, today
         statuses = [(r.get("status") or "").strip().lower() for r in rows]
         if not person or any(s not in OUTREACH_STATUSES for s in statuses):
             continue
-        if {"replied", "no", "bounced"} & set(statuses) or company in said_no:
+        if "bounced" in statuses or company in answered:
             continue
         sends = [r for r in rows if (r.get("status") or "").strip().lower() in ("sent", "nudge")
                  and (r.get("channel") or "").strip().lower() == "email"]
@@ -115,8 +117,10 @@ def nudges_due(outreach: list[dict], tracker_rows: list[dict], prof: dict, today
 
 # ---------------- D2: approved thank-you queue ----------------
 
-def _digest(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+def _digest(r: dict) -> str:
+    """What the approval covers: the text and where it goes."""
+    what = "\n".join(r.get(k) or "" for k in ("channel", "address or link", "text"))
+    return hashlib.sha256(what.encode("utf-8")).hexdigest()[:12]
 
 
 def thanks_add(rows: list[dict], prof: dict, person: str, company: str, channel: str, to: str, text: str,
@@ -141,16 +145,16 @@ def _find(rows: list[dict], row_id: str) -> dict:
 
 
 def thanks_approve(rows: list[dict], row_id: str) -> dict:
-    """Approve the text as it stands now; any later change to it undoes the approval."""
+    """Approve the row as it stands now; any later change to its text, channel or address undoes the approval."""
     r = _find(rows, row_id)
     if r.get("status") == "sent":
         raise ValueError(f"{row_id} was already sent")
-    r["approved"] = f"yes {_digest(r.get('text', ''))}"
+    r["approved"] = f"yes {_digest(r)}"
     return r
 
 
 def thanks_ready(r: dict) -> bool:
-    return r.get("status") != "sent" and r.get("approved") == f"yes {_digest(r.get('text', ''))}"
+    return r.get("status") != "sent" and r.get("approved") == f"yes {_digest(r)}"
 
 
 def thanks_mark_sent(rows: list[dict], row_id: str, today: dt.date | None = None) -> dict:
@@ -158,7 +162,7 @@ def thanks_mark_sent(rows: list[dict], row_id: str, today: dt.date | None = None
     if r.get("status") == "sent":
         raise ValueError(f"{row_id} was already sent")
     if not thanks_ready(r):
-        raise ValueError(f"{row_id} is not approved, or its text changed after approval")
+        raise ValueError(f"{row_id} is not approved, or it changed after approval")
     r["status"] = "sent"
     r["notes"] = "; ".join(x for x in (r.get("notes"), f"sent {(today or dt.date.today()).isoformat()}") if x)
     return r
@@ -193,13 +197,13 @@ def referral_add(rows: list[dict], prof: dict, company: str, person: str, role: 
 
 def referral_search(jsa: str, visits: int, name: str) -> str:
     return f"""5b. Referrals, before applying: for each picked role run `{jsa} referrals list --company "<Company>"` and skip
-   anyone already asked. Then one LinkedIn people search per company, target companies first, using
-   at most {visits // 2} of the {visits} profile visits so step 8 still has the rest: search the company name in People, filter Connections to 1st and Current company to that company, and read the
-   rows with get_page_text. For each 1st-degree connection who works there now, run `{jsa} referrals add --company
+   anyone already asked. Then one LinkedIn people search per company, target companies first, using at most
+   {(visits + 1) // 2} of the {visits} profile visits so step 8 still has the rest: search the company name in People,
+   filter Connections to 1st and Current company to that company, and read the rows with get_page_text. For each 1st-degree connection who works there now, run `{jsa} referrals add --company
    "<Company>" --role "<Role>" --person "<Name>" --title "<Title>" --link <profile url>`. How they know {name} is
    unknown, so the ask never implies a shared history: "Hi [first name], I hope you're doing well. I'm applying for
    the [role] role at [Company] and saw you work there. Would you be open to referring me, or pointing me to the
-   right person? Happy to send my resume. Thanks either way. {name}". Run `{jsa} draft-check` on it. Still apply."""
+   right person? Happy to send my resume. Thanks either way. {name}". Run `{jsa} draft-check <file>` on it. Still apply."""
 
 
 def referral_send(jsa: str) -> tuple[str, str]:
@@ -212,10 +216,11 @@ def referral_send(jsa: str) -> tuple[str, str]:
 def nudge_send(jsa: str, sender: str) -> tuple[str, str]:
     return (f"""Run `{jsa} nudges`. For each, open the original thread in Gmail (signed in as {sender}) and
    read it first: if there is any reply, send nothing and log it as replied. Otherwise reply in that same thread with
-   2-3 sentences: still interested in the role, one headline number, a simple ask. Run `{jsa} draft-check` on it,
+   2-3 sentences: still interested in the role, one headline number, a simple ask. Run `{jsa} draft-check <file>` on it,
    read it back, send, and log it in outreach.csv with status nudge. Each nudge counts toward the day's email limit.
    A thread that reaches its last nudge is never written to again.""",
-            f"Run `{jsa} nudges` and draft each nudge (a reply in the original thread)")
+            f"Run `{jsa} nudges` and draft each nudge (a reply in the original thread), once: skip any drafted in an "
+            "earlier report")
 
 
 def thanks_queue(jsa: str, name: str, sender: str) -> tuple[str, str]:

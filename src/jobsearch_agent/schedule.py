@@ -191,17 +191,19 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str) -> str:
 10. Check for answers (read only, apart from the thank-you below; never click links in emails): {gmail_check}
    https://www.linkedin.com/messaging/ .
    A "we received your application" mail is not an answer. Record each: a yes is
-   `{jsa} track update <id> --status interviewing`, a no is `--status closed`. Log each answer in outreach.csv for that
-   person as replied (or no), so no nudge follows it. {thanks}
+   `{jsa} track update <id> --status interviewing`, a no is `--status closed`. Log each answer in outreach.csv as replied (or no)
+   for that person, with person blank for a no from the company itself, so no nudge follows it. {thanks}
    Thank-you queue: {queue}
 10b. Follow-ups, within what is left of the day's email limit: {nudges}
 11. Log every send, hold and bounce in {data}/outreach.csv (date, company, role, person, title, channel,
-   address or link, status, notes). Status is one of: {", ".join(outreach.OUTREACH_STATUSES)}.
+   address or link, status, notes). Status holds only one of: {", ".join(outreach.OUTREACH_STATUSES)}; anything
+   else (such as "message once accepted") goes in notes.
 12. Write {data}/reports/<YYYY-MM-DD>-morning.md in plain language:
    - One line: postings searched, real fits, drafted, submitted, and whether Chrome and LinkedIn ran.
    - "Needs your reply": any yes, at the very top. Never answer it yourself.
    - "Questions for you": every unanswered form question, with role and options.
-   - "Submitted today" (with confirmation; a role's referral ask, when there is one, comes first in its entry) and "Needs you first" (the exact action per role, and the PDF folder).
+   - "Submitted today" (with confirmation) and "Needs you first" (the exact action per role, and the PDF folder).
+   - In each role's entry, its referral ask, when there is one, comes before the cold application.
    - "Still open from earlier days": tracker rows not yet applied, each with its action.
    - "Essay answers I wrote", "LinkedIn", "Outreach sent", "Follow-ups", "Held", "Bounced", queue counts left.
    - "Thank-you queue": sent today and still left.
