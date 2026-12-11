@@ -42,7 +42,7 @@ Not in v1: a hosted tracker page; Windows support for the PDF tool.
 
 ## Phase 3: v2 improvements
 
-Each group is one PR, built in parallel worktrees and merged in order A to G. A group's logic lives in its own module; shared files (schema, `profile.py`, `schedule.py`, `cli.py`) only get small additions.
+Each group is one PR, built in parallel worktrees and merged as each finished, with `main` merged into the next one first. A group's logic lives in its own module; shared files (schema, `profile.py`, `schedule.py`, `cli.py`) only get small additions.
 
 ### Group A: safety and reliability
 
