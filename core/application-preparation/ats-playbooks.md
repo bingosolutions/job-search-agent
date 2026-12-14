@@ -1,6 +1,6 @@
 # ATS form-filling playbooks
 
-These are field notes for prefilling applications in a browser. They apply only when `permissions.may_fill_forms` is true and a browser tool is available. The agent never presses the final Submit.
+These are field notes for prefilling applications in a browser. They apply only when `permissions.may_fill_forms` is true and a browser tool is available. The agent presses the final Submit only under the morning routine's `submit_clean_applications` standing approval or the user's yes in a live session.
 
 ATS front-ends change often. Treat these as hints, and confirm by looking at the page.
 

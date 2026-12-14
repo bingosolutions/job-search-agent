@@ -93,7 +93,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
   {_list(resume_only)}.
 - Never mention to employers: {_list(ap.get("private_topics", []))}. Never contact: {_list(ap.get("people_to_avoid", []))}.
 - Never solve a captcha, create an account, type or set a password, accept an arbitration agreement, or pay a fee.
-  Leave those forms open and list them under "Needs you". Account-walled portals (Workday, iCIMS, UKG, Taleo and
+  Leave those forms open and list them under "Needs you first". Account-walled portals (Workday, iCIMS, UKG, Taleo and
   similar): make the PDFs and every answer, stop at the sign-in step, mark the role needs-user with the note
   "sign-in: google" when the page offers Sign in with Google, else "sign-in: password", and list them together as one
   sign-in batch at the top of "Needs you first", so one live session with the user clears them all.

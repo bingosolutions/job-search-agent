@@ -22,11 +22,11 @@ Do this only if `permissions.may_fill_forms` is true and a browser tool with fil
   - **Marketing and SMS opt-ins:** No.
 - **Don't do these:**
   - Never press Submit, Apply or Send, or anything that finalizes.
-  - Never create an account or enter a password.
+  - Never create an account or enter a password, except the live-session Google sign-in below.
   - Never solve a CAPTCHA.
   - Never enter government IDs, date of birth or bank details.
 - **Account-walled portals** (Workday, iCIMS, UKG, Taleo, SuccessFactors and similar, when they require sign-in): prepare the PDFs and every answer, then stop at the sign-in step. Set status `needs-user` with the note "sign-in: google" if the page offers Sign in with Google, else "sign-in: password". The report lists these roles together as one sign-in batch.
-- **Clearing the sign-in batch (live session only):** with the user's yes in the conversation, use the portal's Google button. If the page has no Google option, the user types the password and creates the account; then the agent continues. Some Google buttons open a popup the browser tools can't reach (iCIMS "Connect your account"); ask the user to click it. Ask every unclear box in one pop-up question, act on the answer, and save a "standing yes" to the user's answers file so the next session doesn't ask again.
+- **Clearing the sign-in batch (live session only):** with the user's yes in the conversation, use the portal's Google button. If the page has no Google option, the user types the password and creates the account; then the agent continues. Some Google buttons open a popup the browser tools can't reach (iCIMS "Connect your account"); ask the user to click it. Ask every unclear form box in one pop-up question and act on the answer. When the user says the answer stands for every application (for example a consent or signature box), save it to the answers file as a standard answer. This covers form answers only, never the approval-gated actions in `docs/safety.md`.
 - **Before calling a form ready,** sweep it for empty fields, required or optional. List anything you couldn't answer.
 - **Hand it over:** set the status to `ready-to-submit` and tell the user which tab is ready and what to check.
 - **Common ATS quirks** are in `ats-playbooks.md`.
