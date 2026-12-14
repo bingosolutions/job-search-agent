@@ -28,8 +28,6 @@ These six are **locked** in the profile schema (`permissions.require_approval`).
 - Scheduled runs have nobody to ask, so they never perform these actions; they queue them under "Needs you". The one exception is below.
 - A form answer the user says stands for every application (such as a consent or signature box) is saved as a standard answer. It covers that form answer only, never an action in the table above.
 
-**Live-session Google sign-in.** In a live session, after the user's yes in that conversation, the agent may use a portal's "Sign in with Google" or "Continue with Google", which creates the account without a password. The user types every password and every emailed code. Scheduled runs never sign in: they prepare the role and list it in the sign-in batch under "Needs you first".
-
 ## Standing approvals (morning routine only)
 `permissions.standing_approvals` lists what the user pre-approved for the unattended `morning-routine` task: `submit_clean_applications`, `email_outreach`, `linkedin_outreach`, `rejection_thank_you`, `follow_up_email` (one short nudge in the same thread to unanswered outreach, up to `followup.max_followups`, never after a reply or a no), `referral_ask` (a LinkedIn message asking a 1st-degree connection at the company for a referral). `rejection_thank_you` also covers the thank-you queue: the routine sends only rows the user approved with `jsa thanks approve`, exactly as written, once; it never adds or approves rows itself. The user grants each one in the onboarding interview. Live sessions still ask every time. Without a standing approval, the routine drafts that step and lists it under "Needs you".
 
@@ -43,6 +41,8 @@ Even with every standing approval, the routine never solves a captcha, creates a
 - **Email-format cache.** `email-formats.csv` keeps each company domain's confirmed address format (`jsa formats get|set|bounce`). The routine checks it before researching a format, saves a format after an email to a guessed address shows no bounce (the delivery counts as one more source of evidence), and stops reusing a format after 2 bounces of addresses in that format. A cached format still goes through `tools/email_check.py` before any send.
 
 **Prefilling a form** (`permissions.may_fill_forms`) is allowed only when enabled. It enters only answers the user has approved (`standard_answers`, contact details) and **never** clicks the final submit.
+
+**Live-session Google sign-in.** In a live session, after the user's yes in that conversation, the agent may use a portal's "Sign in with Google" or "Continue with Google", which creates the account without a password. The user types every password and every emailed code. Scheduled runs never sign in: they prepare the role and list it in the sign-in batch under "Needs you first".
 
 ## Never (not even with approval)
 - Invent or embellish employment history, titles, dates, education, credentials, skills or accomplishments
