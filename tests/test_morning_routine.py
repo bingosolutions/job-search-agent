@@ -115,3 +115,11 @@ def test_morning_routine_never_edits_the_profile(home):
     text = render("morning-routine", uid)
     assert "to the profile's company_groups" not in text
     assert "Proposed profile changes" in text
+
+
+def test_morning_routine_batches_account_walled_portals(home):
+    uid = install_example("new-grad-marketing")
+    text = render("morning-routine", uid)
+    assert "create an account, type or set a password" in text
+    assert 'sign-in batch at the top of "Needs you first"' in text
+    assert '"sign-in: google"' in text and '"sign-in: password"' in text

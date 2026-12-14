@@ -93,7 +93,10 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
   {_list(resume_only)}.
 - Never mention to employers: {_list(ap.get("private_topics", []))}. Never contact: {_list(ap.get("people_to_avoid", []))}.
 - Never solve a captcha, create an account, type or set a password, accept an arbitration agreement, or pay a fee.
-  Leave those forms open and list them under "Needs you".
+  Leave those forms open and list them under "Needs you first". Account-walled portals (Workday, iCIMS, UKG, Taleo and
+  similar): make the PDFs and every answer, stop at the sign-in step, mark the role needs-user with the note
+  "sign-in: google" when the page offers Sign in with Google, else "sign-in: password", and list them together as one
+  sign-in batch at the top of "Needs you first", so one live session with the user clears them all.
 - Consent boxes you may tick: applicant privacy, data processing, at-will, "my answers are true", text-message consent,
   background-check authorization. Anything unusual stays unticked and listed.
 - Never invent facts. Resumes, letters and answers use only `background.facts` with verified: true, the positions,
@@ -197,7 +200,8 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
    --source per URL). Enter the "answer" it prints, never a number below the floor; no answer: leave it blank and ask.
    Tips: Greenhouse dropdowns: click the combobox, then the option. Ashby yes/no buttons: screenshot, click by
    coordinate, re-check. LinkedIn Easy Apply is in a shadow root and preselects an old resume: upload the tailored PDF
-   and confirm it is the one selected.
+   and confirm it is the one selected; set long text with the input's native value setter and read it back, because
+   typing can drop characters. More tips: {root}/core/application-preparation/ats-playbooks.md.
    Record how it goes out: `{jsa} track update <id> --set channel=<company_site|easy_apply|job_board|referral|email|other>
    --set cover_letter=<yes|no>{cover_flag}`.
    Read the form back and check every required field against the resume. {submit}
