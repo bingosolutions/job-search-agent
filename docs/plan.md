@@ -111,7 +111,7 @@ Each group is one PR, built in parallel worktrees and merged as each finished, w
 | G5 | Importer writes Group C's field names (`form_answers.employer_addresses`, `background.products_used`) | 0.25 | none | ✅ #10, 2026-12-11 |
 | G6 | The morning routine proposes new competitors in its report instead of editing the profile | 0.1 | none | ✅ #11, 2026-12-11 |
 | G7 | Importer translates old outreach statuses, email channels and sent follow-ups so `jsa nudges` can read them | 0.25 | none | ✅ #13, 2026-12-11 |
-| G8 | Account-walled portals: the morning routine preps them and lists one sign-in batch; a live session signs in with Google on the user's yes; playbooks for iCIMS, Workday, UKG, Breezy and Easy Apply | 0.25 | Forms | 🔄 |
+| G8 | Account-walled portals: the morning routine preps them and lists one sign-in batch; a live session signs in with Google on the user's yes; playbooks for iCIMS, Workday, UKG, Breezy and Easy Apply | 0.25 | Forms | 🔄 #14 |
 
 ## Phase 4: Hand off
 
