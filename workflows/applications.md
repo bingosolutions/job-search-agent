@@ -25,7 +25,8 @@ Do this only if `permissions.may_fill_forms` is true and a browser tool with fil
   - Never create an account or enter a password.
   - Never solve a CAPTCHA.
   - Never enter government IDs, date of birth or bank details.
-- **Account-walled portals** (Workday, iCIMS, Taleo, SuccessFactors and similar, when they require sign-in): stop. Set status `needs-user` with the note "needs account".
+- **Account-walled portals** (Workday, iCIMS, UKG, Taleo, SuccessFactors and similar, when they require sign-in): prepare the PDFs and every answer, then stop at the sign-in step. Set status `needs-user` with the note "sign-in: google" if the page offers Sign in with Google, else "sign-in: password". The report lists these roles together as one sign-in batch.
+- **Clearing the sign-in batch (live session only):** with the user's yes in the conversation, use the portal's Google button. If the page has no Google option, the user types the password and creates the account; then the agent continues. Some Google buttons open a popup the browser tools can't reach (iCIMS "Connect your account"); ask the user to click it. Ask every unclear box in one pop-up question, act on the answer, and save a "standing yes" to the user's answers file so the next session doesn't ask again.
 - **Before calling a form ready,** sweep it for empty fields, required or optional. List anything you couldn't answer.
 - **Hand it over:** set the status to `ready-to-submit` and tell the user which tab is ready and what to check.
 - **Common ATS quirks** are in `ats-playbooks.md`.

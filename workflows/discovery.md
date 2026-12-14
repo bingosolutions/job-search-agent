@@ -54,5 +54,5 @@ Report a summary:
 
 ## Known limits
 - **Large employers** often use Workday, iCIMS, Phenom, Radancy or Eightfold. These usually need a browser. Some block automated clients entirely, so leave those for the user.
-- **Never** create accounts or log in to check postings.
+- **Never** create accounts or log in to check postings. Account-walled applications go to the sign-in batch (see `applications.md`).
 - **Aggregator listings** can be stale. Check that the posting is still live before recommending it, or label it `unverified`.
