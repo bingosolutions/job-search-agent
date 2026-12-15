@@ -127,9 +127,9 @@ The routine finds the recruiter and hiring manager with its own web search (`sit
 
 | Step | Work | Needs | Touches | Lane | Days | Calls to verify live | Status |
 |---|---|---|---|---|---|---|---|
-| I1 | `jsa people`: search queries per company and team, parse result titles into name, title and company, keep only same-company recruiters and managers, drop anyone off limits, cache in `people.csv` so a company is searched at most once a month | — | `people.py`, `cli.py` | I | 0.5 | Web search result titles | 🔄 #16 |
-| I2 | Morning routine: find the two people with `jsa people` before any LinkedIn search, reuse their links for connect requests, count a person fresh for email only once their profile shows the company (`people confirm`), mark bounced addresses so they are never retried | I1 | `schedule.py`, `safety.py`, `workflows/`, `docs/safety.md` | I | 0.5 | Web search, LinkedIn profile | 🔄 #16 |
-| I3 | Job-change check: before a nudge, open the person's saved profile and skip the nudge if they have left the company | I1 | `outreach.py`, `cli.py` | I | 0.25 | LinkedIn profile | 🔄 #16 |
+| I1 | `jsa people`: search queries per company and team, parse result titles into name, title and company, keep only same-company recruiters and managers, drop anyone off limits, cache in `people.csv` so a company is searched at most once a month | — | `people.py`, `cli.py` | I | 0.5 | Web search result titles | ✅ #16, 2026-12-14 |
+| I2 | Morning routine: find the two people with `jsa people` before any LinkedIn search, reuse their links for connect requests, count a person fresh for email only once their profile shows the company (`people confirm`), mark bounced addresses so they are never retried | I1 | `schedule.py`, `safety.py`, `workflows/`, `docs/safety.md` | I | 0.5 | Web search, LinkedIn profile | ✅ #16, 2026-12-14 |
+| I3 | Job-change check: before a nudge, open the person's saved profile and skip the nudge if they have left the company | I1 | `outreach.py`, `cli.py` | I | 0.25 | LinkedIn profile | ✅ #16, 2026-12-14 |
 
 Not in v1: an SMTP mailbox check (needs a self-hosted server with port 25 open, such as Reacher on a VPS); outside email finders (Hunter, Monid).
 
