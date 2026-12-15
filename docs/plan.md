@@ -119,7 +119,7 @@ Each group is one lane. A group's logic lives in its own module; shared files (s
 
 | Step | Work | Needs | Touches | Lane | Days | Calls to verify live | Status |
 |---|---|---|---|---|---|---|---|
-| H1 | Lanes in `CLAUDE.md` and the plan's Needs, Touches and Lane columns | — | `CLAUDE.md`, `docs/plan.md` | H | 0.1 | none | 🔄 #15 |
+| H1 | Lanes in `CLAUDE.md` and the plan's Needs, Touches and Lane columns | — | `CLAUDE.md`, `docs/plan.md` | H | 0.1 | none | ✅ #15, 2026-12-14 |
 
 ## Phase 4: Hand off
 
