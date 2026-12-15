@@ -119,7 +119,7 @@ Each group is one lane and one PR, built in parallel worktrees and merged as eac
 
 | Step | Work | Needs | Touches | Lane | Days | Calls to verify live | Status |
 |---|---|---|---|---|---|---|---|
-| H1 | Lanes in `CLAUDE.md` and the plan's Needs, Touches and Lane columns | — | `CLAUDE.md`, `docs/plan.md` | H | 0.1 | none | 🔄 |
+| H1 | Lanes in `CLAUDE.md` and the plan's Needs, Touches and Lane columns | — | `CLAUDE.md`, `docs/plan.md` | H | 0.1 | none | 🔄 #15 |
 
 ## Phase 4: Hand off
 
