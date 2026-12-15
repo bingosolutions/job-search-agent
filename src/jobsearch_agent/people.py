@@ -145,15 +145,17 @@ def gone(rows: list[dict]) -> set[tuple[str, str]]:
 def check(rows: list[dict], company: str, person: str, results: list[dict], today: dt.date | None = None) -> str:
     """Whether a person still works at the company, from a web search for their name: there, left or unknown.
 
-    A result counts as them by their saved profile link, or by name when exactly one result has that name, since
-    common names match strangers. Left marks them left in people.csv (adding them if missing), so no nudge follows.
+    A result counts as them by their saved profile link, or, with no saved link, by name when exactly one result has
+    that name, since common names match strangers. Left marks them left in people.csv (adding them if missing), so no
+    nudge follows; a row already left or bounced stays as it is.
     """
     c, p = norm_company(company), _person(person)
     known = next((r for r in rows if norm_company(r["company"]) == c and _person(r["person"]) == p), None)
     hits = [(_link(x.get("url", "")), parse_title(x.get("title", ""))) for x in results]
     hits = [(link, parsed) for link, parsed in hits if link and parsed]
-    mine = [h for h in hits if known and h[0] == known["link"]]
-    if not mine:
+    if known and known["link"]:  # a same-named profile at another link is a stranger, not a job change
+        mine = [h for h in hits if h[0] == known["link"]]
+    else:
         named = [h for h in hits if _person(h[1][0]) == p]
         mine = named if len(named) == 1 else []
     if not mine:
@@ -163,9 +165,9 @@ def check(rows: list[dict], company: str, person: str, results: list[dict], toda
         return "there"
     if not title:  # "Name - Recruiter" reads like "Name - Company", so only a titled result can say they moved
         return "unknown"
-    if known:
+    if known and known["status"] not in ("left", "bounced"):
         known.update(status="left", notes="; ".join(x for x in (known["notes"], f"now {title} at {found_at}") if x))
-    else:
+    elif not known:
         rows.append({"company": company, "person": person, "title": "", "kind": "", "link": link,
                      "found": (today or dt.date.today()).isoformat(), "confirmed": "", "status": "left",
                      "notes": f"now {title} at {found_at}"})
@@ -194,9 +196,18 @@ def _rows(args):
     return d / "people.csv", read_rows(d / "people.csv")
 
 
-def cmd_people(args):
+def _results(where: str) -> list[dict]:
     import json
     import sys
+    with (sys.stdin if where == "-" else open(where, encoding="utf-8")) as src:
+        results = json.load(src)
+    if not isinstance(results, list) or not all(isinstance(r, dict) for r in results):
+        raise ValueError('--results must be a JSON list of {"title", "url"} objects')
+    return results
+
+
+def cmd_people(args):
+    import json
 
     from . import paths, profile as P
     from .safety import _print
@@ -213,16 +224,13 @@ def cmd_people(args):
         if args.action == "add":
             if searched_recently(rows, args.company) and not args.force:
                 _print({"searched_recently": True, "people": listing(rows, args.company)}); return
-            src = sys.stdin if args.results == "-" else open(args.results, encoding="utf-8")
-            with src:
-                results = json.load(src)
+            results = _results(args.results)
             prof = P.load(paths.profile_path(paths.resolve_user(args.user)))
             add_results(rows, prof, args.company, results)
             out = listing(rows, args.company)
         elif args.action == "check":
-            with (sys.stdin if args.results == "-" else open(args.results, encoding="utf-8")) as src:
-                out = {"person": args.person, "company": args.company, "status": check(rows, args.company, args.person,
-                                                                                        json.load(src))}
+            status = check(rows, args.company, args.person, _results(args.results))
+            out = {"person": args.person, "company": args.company, "status": status}
         elif args.action == "list":
             out = listing(rows, args.company, args.kind)
         elif args.action == "confirm":
@@ -231,7 +239,8 @@ def cmd_people(args):
             out = mark(rows, args.link, args.action.replace("mark-", ""), args.note or "")
     except (ValueError, OSError, json.JSONDecodeError) as e:
         raise SystemExit(str(e))
-    write_rows(path, PEOPLE_COLUMNS, rows)
+    if not args.dry_run:
+        write_rows(path, PEOPLE_COLUMNS, rows)
     _print(out)
 
 
@@ -246,4 +255,5 @@ def add_commands(add) -> None:
     s.add_argument("--kind", choices=["recruiter", "manager"])
     s.add_argument("--force", action="store_true", help="add results even if the company was searched recently")
     s.add_argument("--note")
+    s.add_argument("--dry-run", action="store_true", help="print the result and save nothing")
     s.set_defaults(fn=cmd_people)

@@ -137,8 +137,9 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
    limit, see RUN SAFETY), no more than 10 in any 10 minutes.
    About 10 minutes after each group of 10, search Gmail for bounces (from:mailer-daemon OR "Address not found" OR
    undeliverable OR "no longer with"). Stop for the day if more than {bounce:g}% of today's emails bounce or Gmail shows
-   any limit, warning or verification page. On a bounce, run `{jsa} people mark-bounced <profile link> --note "<address>"` and try one other
-   format only if email_check says SEND, else the company's published recruiting inbox; never the same stale name.""",
+   any limit, warning or verification page. On a bounce, if the person is in `{jsa} people list`, run `{jsa} people
+   mark-bounced <profile link> --note "<address>"`. Try one other format only if email_check says SEND, else the
+   company's published recruiting inbox; never the same stale name.""",
                  "Draft each email (To, Subject, Body)")
     nudges = _act(standing, "follow_up_email", *outreach.nudge_send(jsa, sender))
     referral = _act(standing, "referral_ask", *outreach.referral_send(jsa))

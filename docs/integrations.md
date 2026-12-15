@@ -18,7 +18,7 @@ The engine itself needs **no credentials**. Its only network calls are GET reque
 - **`.gitignore`** excludes `.env`, `*.local.yaml` and any `users/` data folder, in case you keep `JSA_HOME` inside a repository.
 
 ## LinkedIn and other login-walled boards
-The agent never scrapes or automates LinkedIn, Indeed or similar sites. `jsa search-links` builds search URLs for you to open; paste anything interesting back and the agent takes it from there.
+The engine never fetches LinkedIn, Indeed or similar sites. Only the morning routine uses LinkedIn, in Chrome signed in as you and within its daily visit limits. Otherwise `jsa search-links` builds search URLs for you to open; paste anything interesting back and the agent takes it from there.
 
 ## Large-employer portals
 Workday, iCIMS, Taleo, SuccessFactors, Phenom, Eightfold, Radancy and similar systems often need an account or block automated clients.
