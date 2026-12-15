@@ -218,8 +218,8 @@ def referral_send(jsa: str) -> tuple[str, str]:
 
 def nudge_send(jsa: str, sender: str) -> tuple[str, str]:
     still_there = f"""first check they still work there: run `{jsa} people queries --company "<Company>" --person
-   "<Name>"`, run its query with your web search, and pass the results to `{jsa} people check --company "<Company>"
-   --person "<Name>"`. If it says left, skip them."""
+   "<Name>"`, run its query with your web search, and pass the results (as for `people add`) to `{jsa} people check --company "<Company>"
+   --person "<Name>"`. If it says left, skip them; if the search is declined or finds nothing, go on."""
     return (f"""Run `{jsa} nudges`. For each, {still_there} Otherwise open the original thread in Gmail
    (signed in as {sender}) and read it first: if there is any reply, send nothing and log it as replied. Otherwise
    reply in that same thread with 2-3 sentences: still interested in the role, one headline number, a simple ask. Run

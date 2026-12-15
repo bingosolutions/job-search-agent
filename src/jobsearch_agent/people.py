@@ -51,6 +51,18 @@ def parse_title(text: str) -> tuple[str, str, str] | None:
     return (name, m.group(1).strip(), m.group(2).strip()) if m else (name, "", rest[0])
 
 
+def parse_result(res: dict) -> tuple[str, str, str] | None:
+    """Name, title and company from a search result: its name, job and company fields, else its title.
+
+    Some search tools title a profile result with the name only and show the job in the result text, so the routine
+    copies the job and company from there.
+    """
+    if res.get("company"):
+        name, job, company = (str(res.get(k) or "").strip() for k in ("name", "job", "company"))
+        return (name, job, company) if name else None
+    return parse_title(str(res.get("title") or ""))
+
+
 def same_company(found: str, company: str) -> bool:
     """Exact after dropping suffixes such as Inc: "Acme Rockets" is another company, and its domain would bounce."""
     a = norm_company(found)
@@ -75,7 +87,7 @@ def add_results(rows: list[dict], prof: dict, company: str, results: list[dict],
     known = {r["link"] for r in rows}
     new = []
     for res in results:
-        link, parsed = _link(res.get("url", "")), parse_title(res.get("title", ""))
+        link, parsed = _link(res.get("url", "")), parse_result(res)
         if not link or not parsed or link in known:
             continue
         name, title, found_at = parsed
@@ -154,7 +166,7 @@ def check(rows: list[dict], company: str, person: str, results: list[dict], toda
     """
     c, p = norm_company(company), _person(person)
     known = next((r for r in rows if norm_company(r["company"]) == c and _person(r["person"]) == p), None)
-    hits = [(_link(x.get("url", "")), parse_title(x.get("title", ""))) for x in results]
+    hits = [(_link(x.get("url", "")), parse_result(x)) for x in results]
     hits = [(link, parsed) for link, parsed in hits if link and parsed]
     if known and known["link"]:  # a same-named profile at another link is a stranger, not a job change
         mine = [h for h in hits if h[0] == known["link"]]
@@ -184,7 +196,9 @@ def find_team(jsa: str) -> str:
     return f"""Look at "Meet the hiring team" on the posting first. Otherwise run `{jsa} people list --company
    "<Company>"`. If it has no recruiter or no manager, run `{jsa} people queries --company "<Company>" --team "<the
    role's team or department from the posting>"`, run each query with your own web search (never a LinkedIn page),
-   and pass every result as a JSON list of {{"title", "url"}} to `{jsa} people add --company "<Company>"`. It keeps
+   and pass the linkedin.com/in results to `{jsa} people add --company "<Company>"` as a JSON list of {{"title",
+   "url"}}, or of {{"name", "job", "company", "url"}} copied word for word from the result text when the title is
+   only a name (leave out a result whose text doesn't show both job and company). It keeps
    only recruiters and managers at that exact company and never anyone off limits. Pick one of each from what it
    prints, a manager only if their title fits the role's team; if none fits, run the team query again and pass it
    with `--force`. Only if there is still none, a light LinkedIn people search. For each person picked from that list, open their
@@ -206,7 +220,7 @@ def _results(where: str) -> list[dict]:
     with (sys.stdin if where == "-" else open(where, encoding="utf-8")) as src:
         results = json.load(src)
     if not isinstance(results, list) or not all(isinstance(r, dict) for r in results):
-        raise ValueError('--results must be a JSON list of {"title", "url"} objects')
+        raise ValueError("--results must be a JSON list of search-result objects")
     return results
 
 
@@ -255,7 +269,7 @@ def add_commands(add) -> None:
     s.add_argument("--company")
     s.add_argument("--team", help="the role's team or department, for the manager search")
     s.add_argument("--person", help="a person's name (queries, check)")
-    s.add_argument("--results", default="-", help='JSON list of {"title", "url"} search results; - for stdin')
+    s.add_argument("--results", default="-", help='JSON list of {"title", "url"} or {"name", "job", "company", "url"} search results; - for stdin')
     s.add_argument("--kind", choices=["recruiter", "manager"])
     s.add_argument("--force", action="store_true", help="add results even if the company was searched recently")
     s.add_argument("--note")

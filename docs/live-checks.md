@@ -14,7 +14,7 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 - LinkedIn message to a 1st-degree connection sends from their profile's Message button (referral asks, LinkedIn thank-you rows).
 
 ## Find the hiring team (Group I)
-- The routine's web search accepts `site:linkedin.com/in` queries and returns profile titles shaped "Name - Title - Company" or "Name - Title at Company".
+- The web search returns enough `linkedin.com/in` results with a visible job and company to fill `people add`; in the first test runs it gave name-only titles, or job postings.
 - A LinkedIn profile visit shows the current position's company, so `people confirm` and `mark-left` are decided from it.
 
 ## Funnel and strategy

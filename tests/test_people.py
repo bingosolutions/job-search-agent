@@ -190,3 +190,18 @@ def test_results_must_be_a_list_of_objects(home, tmp_path):
     res.write_text(json.dumps({"results": []}), encoding="utf-8")
     with pytest.raises(SystemExit, match="must be a JSON list"):
         run_cli("--user", uid, "people", "add", "--company", "Acme", "--results", str(res))
+
+
+def test_name_only_results_use_the_job_and_company_from_the_result_text():
+    rows = []
+    new = PE.add_results(rows, PROF, "Acme", [
+        {"name": "Riley Stone", "job": "Technical Recruiter", "company": "Acme Inc",
+         "url": "https://ie.linkedin.com/in/rileystone"},
+        {"name": "Jo Park", "job": "Recruiter", "company": "Acme Rockets", "url": "https://www.linkedin.com/in/jopark"},
+        {"title": "Sam Lee", "url": "https://www.linkedin.com/in/samlee"},  # name only, nothing to go on
+    ], today=dt.date(2026, 12, 1))
+    assert [(r["person"], r["kind"], r["link"]) for r in new] == [
+        ("Riley Stone", "recruiter", "https://www.linkedin.com/in/rileystone")]
+    moved = [{"name": "Riley Stone", "job": "Talent Lead", "company": "Globex",
+              "url": "https://www.linkedin.com/in/rileystone"}]
+    assert PE.check(rows, "Acme", "Riley Stone", moved) == "left"
