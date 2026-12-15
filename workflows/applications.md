@@ -36,6 +36,8 @@ Do this only if `permissions.may_fill_forms` is true and a browser tool with fil
 They tell you, or a confirmation email arrives (inbox check). Then run `jsa track update <id> --status applied --set next_action="follow up" --set next_action_date=<today + followup.days_after_apply>`.
 
 ## Outreach (recruiters and hiring managers)
+- **Find them:** `jsa people queries --company X --team Y` gives the web searches; pass the results to `jsa people add --company X`, which keeps only recruiters and managers at that exact company and caches them in `people.csv`. Confirm one on their profile with `jsa people confirm <link>` before guessing an email: a search result has no date, so it never counts as a fresh source.
+- **Still there?** Before a nudge, `jsa people check --company X --person "Name"` with a search for their name marks them left if they moved, and `jsa nudges` skips them.
 - **Draft only.** The user sends it.
 - **Keep it short:** who they are, what they want, one specific reason (one headline fact), the ask.
 - **Off-limits:** never draft to anyone in `application.people_to_avoid`, and never mention `private_topics`.

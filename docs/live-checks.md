@@ -13,6 +13,10 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 - LinkedIn people search: the Connections (1st) and Current company filters narrow results to 1st-degree connections who work there.
 - LinkedIn message to a 1st-degree connection sends from their profile's Message button (referral asks, LinkedIn thank-you rows).
 
+## Find the hiring team (Group I)
+- The routine's web search accepts `site:linkedin.com/in` queries and returns profile titles shaped "Name - Title - Company" or "Name - Title at Company".
+- A LinkedIn profile visit shows the current position's company, so `people confirm` and `mark-left` are decided from it.
+
 ## Funnel and strategy
 - Morning-run tracker notes start with "Applied", "Interview:", "Replied:" and "Rejected", and the channel and cover_letter columns get filled, so `jsa funnel` counts them.
 - A local `weekly-strategy` task writes `reports/<date>-strategy.md` and leaves `profile.yaml` unchanged.

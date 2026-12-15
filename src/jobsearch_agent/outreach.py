@@ -66,8 +66,11 @@ def off_limits(prof: dict, company: str, person: str) -> str | None:
 
 # ---------------- D1: follow-up nudges ----------------
 
-def nudges_due(outreach: list[dict], tracker_rows: list[dict], prof: dict, today: dt.date | None = None) -> list[dict]:
+def nudges_due(outreach: list[dict], tracker_rows: list[dict], prof: dict, today: dt.date | None = None,
+               gone: set[tuple[str, str]] = frozenset()) -> list[dict]:
     """Email threads due one more nudge: sent N+ days ago, no answer, under max_followups.
+
+    `gone` holds (person, company) pairs known to have left the company (people.gone).
 
     Fails closed: a thread with an unknown status or an unreadable date is never nudged.
     """
@@ -90,7 +93,7 @@ def nudges_due(outreach: list[dict], tracker_rows: list[dict], prof: dict, today
         statuses = [(r.get("status") or "").strip().lower() for r in rows]
         if not person or any(s not in OUTREACH_STATUSES for s in statuses):
             continue
-        if "bounced" in statuses or company in answered:
+        if "bounced" in statuses or company in answered or (person, company) in gone:
             continue
         sends = [r for r in rows if (r.get("status") or "").strip().lower() in ("sent", "nudge")
                  and (r.get("channel") or "").strip().lower() == "email"]
@@ -214,13 +217,16 @@ def referral_send(jsa: str) -> tuple[str, str]:
 
 
 def nudge_send(jsa: str, sender: str) -> tuple[str, str]:
-    return (f"""Run `{jsa} nudges`. For each, open the original thread in Gmail (signed in as {sender}) and
-   read it first: if there is any reply, send nothing and log it as replied. Otherwise reply in that same thread with
-   2-3 sentences: still interested in the role, one headline number, a simple ask. Run `{jsa} draft-check <file>` on it,
-   read it back, send, and log it in outreach.csv with status nudge. Each nudge counts toward the day's email limit.
-   A thread that reaches its last nudge is never written to again.""",
-            f"Run `{jsa} nudges` and draft each nudge (a reply in the original thread), once: skip any drafted in an "
-            "earlier report")
+    still_there = f"""first check they still work there: run `{jsa} people queries --company "<Company>" --person
+   "<Name>"`, run its query with your web search, and pass the results to `{jsa} people check --company "<Company>"
+   --person "<Name>"`. If it says left, skip them."""
+    return (f"""Run `{jsa} nudges`. For each, {still_there} Otherwise open the original thread in Gmail
+   (signed in as {sender}) and read it first: if there is any reply, send nothing and log it as replied. Otherwise
+   reply in that same thread with 2-3 sentences: still interested in the role, one headline number, a simple ask. Run
+   `{jsa} draft-check <file>` on it, read it back, send, and log it in outreach.csv with status nudge. Each nudge
+   counts toward the day's email limit. A thread that reaches its last nudge is never written to again.""",
+            f"Run `{jsa} nudges`. For each, {still_there} Otherwise draft each nudge (a reply in the original thread), "
+            "once: skip any drafted in an earlier report")
 
 
 def thanks_queue(jsa: str, name: str, sender: str) -> tuple[str, str]:
