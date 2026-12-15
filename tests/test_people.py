@@ -70,14 +70,6 @@ def test_left_and_bounced_people_drop_out_and_cannot_be_confirmed():
         PE.mark(rows, "https://uk.linkedin.com/in/samlee", "found")
 
 
-def test_company_is_searched_at_most_once_a_month():
-    rows = []
-    PE.add_results(rows, PROF, "Acme", RESULTS[:1], DAY)
-    assert PE.searched_recently(rows, "ACME inc", DAY + dt.timedelta(days=PE.SEARCH_DAYS - 1))
-    assert not PE.searched_recently(rows, "Acme", DAY + dt.timedelta(days=PE.SEARCH_DAYS))
-    assert not PE.searched_recently(rows, "Initech", DAY)
-
-
 def test_queries_target_linkedin_profiles_and_the_team():
     q = PE.queries('Acme "Labs"', team="Data Platform")
     assert all(s.startswith('site:linkedin.com/in "Acme Labs"') for v in q.values() for s in v)
@@ -91,8 +83,6 @@ def test_cli_round_trip(home, tmp_path, capsys):
     res.write_text(json.dumps(RESULTS), encoding="utf-8")
     run_cli("--user", uid, "people", "add", "--company", "Acme", "--results", str(res))
     assert {r["person"] for r in json.loads(capsys.readouterr().out)} == {"Riley Stone", "Sam Lee", "Pat Doe"}
-    run_cli("--user", uid, "people", "add", "--company", "Acme", "--results", str(res))
-    assert json.loads(capsys.readouterr().out)["searched_recently"] is True
     run_cli("--user", uid, "people", "confirm", "https://www.linkedin.com/in/samlee")
     capsys.readouterr()
     run_cli("--user", uid, "people", "list", "--company", "Acme", "--kind", "manager")
@@ -134,8 +124,9 @@ def test_routine_finds_people_by_web_search_and_never_dates_a_search_result(home
     text = " ".join(render("morning-routine", uid).split())
     assert "people queries --company" in text and "people add --company" in text and "people confirm" in text
     assert "a search result has no date and never counts" in text
-    assert 'people add --company "<Company>" --force` with [{"name", "job", "company", "url"}]' in text
-    assert "a manager only if their title fits the role's team" in text and "with `--force`" in text
+    assert 'people add --company "<Company>"` with [{"name", "job", "company", "url"}]' in text
+    assert "a manager only if their title fits the role's team" in text
+    assert "if `people add` or `people list` shows them, run" in text
     assert "people mark-bounced" in text and "open their profile link (one profile visit" in text
     assert "no `people add`, `confirm` or `mark-*`" in " ".join(render("morning-routine", uid, True).split())
 

@@ -4,7 +4,7 @@ The engine never searches the web itself. The routine runs `queries()` with Clau
 result titles and links to `add_results()`. A search result has no date, so a person found this way is never fresh
 enough for email_check.py: only a dated sighting of them at the company (`confirm`) is.
 
-people.csv in the user's data dir keeps everyone found, so a company is searched at most once in SEARCH_DAYS.
+people.csv in the user's data dir keeps everyone found, so the routine reuses them before searching again.
 """
 from __future__ import annotations
 
@@ -17,7 +17,6 @@ from .tracker import norm_company
 PEOPLE_COLUMNS = ["company", "person", "title", "kind", "link", "found", "confirmed", "status", "notes"]
 # status is found (from search only), confirmed (seen at the company on a dated source), left (no longer there)
 # or bounced (an email to them bounced, so their address is never tried again).
-SEARCH_DAYS = 30
 FRESH_DAYS = 365
 RECRUITER = re.compile(r"recruit|talent|sourcer|people partner|hiring", re.I)
 MANAGER = re.compile(r"\bhead of\b|\bdirector\b|\bvp\b|vice president|\bmanager\b|\blead\b|\bchief\b|\bc[a-z]o\b", re.I)
@@ -97,14 +96,6 @@ def add_results(rows: list[dict], prof: dict, company: str, results: list[dict],
     return new
 
 
-def searched_recently(rows: list[dict], company: str, today: dt.date | None = None) -> bool:
-    """Whether the company was searched in the last SEARCH_DAYS, so its people can be reused."""
-    day = today or dt.date.today()
-    c = norm_company(company)
-    return any(norm_company(r["company"]) == c and r["found"]
-               and (day - dt.date.fromisoformat(r["found"])).days < SEARCH_DAYS for r in rows)
-
-
 def _find(rows: list[dict], link: str) -> dict:
     key = _link(link) or link
     for r in rows:
@@ -162,12 +153,11 @@ def find_team(jsa: str) -> str:
    "url"}}, or of {{"name", "job", "company", "url"}} copied word for word from the result text when the title is
    only a name (leave out a result whose text doesn't show both job and company). It keeps
    only recruiters and managers at that exact company and never anyone off limits. Pick one of each from what it
-   prints, a manager only if their title fits the role's team; if none fits, run the team query again and pass it
-   with `--force`. Only if there is still none, a light LinkedIn people search. Open each picked person's profile (one
+   prints, a manager only if their title fits the role's team. Only if there is none, a light LinkedIn people search. Open each picked person's profile (one
    profile visit). If its current position is not at the company, run `{jsa} people mark-left <link>` if they are in
    the list, and pick the next. If it is, and they came from the posting or a LinkedIn search, first record them:
-   `{jsa} people add --company "<Company>" --force` with [{{"name", "job", "company", "url"}}] copied from the
-   profile. Then run `{jsa} people confirm <link>`."""
+   `{jsa} people add --company "<Company>"` with [{{"name", "job", "company", "url"}}] copied from the
+   profile. Then, if `people add` or `people list` shows them, run `{jsa} people confirm <link>`."""
 
 
 # ---------------- CLI ----------------
@@ -202,8 +192,6 @@ def cmd_people(args):
     path, rows = _rows(args)
     try:
         if args.action == "add":
-            if searched_recently(rows, args.company) and not args.force:
-                _print({"searched_recently": True, "people": listing(rows, args.company)}); return
             results = _results(args.results)
             prof = P.load(paths.profile_path(paths.resolve_user(args.user)))
             add_results(rows, prof, args.company, results)
@@ -228,6 +216,5 @@ def add_commands(add) -> None:
     s.add_argument("--team", help="the role's team or department, for the manager search")
     s.add_argument("--results", default="-", help='JSON list of {"title", "url"} or {"name", "job", "company", "url"} search results; - for stdin')
     s.add_argument("--kind", choices=["recruiter", "manager"])
-    s.add_argument("--force", action="store_true", help="add results even if the company was searched recently")
     s.add_argument("--note")
     s.set_defaults(fn=cmd_people)
