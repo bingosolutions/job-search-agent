@@ -83,6 +83,7 @@ def test_queries_target_linkedin_profiles_and_the_team():
     assert all(s.startswith('site:linkedin.com/in "Acme Labs"') for v in q.values() for s in v)
     assert '"Data Platform"' in q["manager"][0]
     assert len(PE.queries("Acme")["manager"]) == 1
+    assert PE.queries("Acme", person='Riley "R" Stone') == {"person": ['site:linkedin.com/in "Riley R Stone" "Acme"']}
 
 
 def test_cli_round_trip(home, tmp_path, capsys):
@@ -178,6 +179,7 @@ def test_routine_finds_people_by_web_search_and_never_dates_a_search_result(home
     text = " ".join(render("morning-routine", uid).split())
     assert "people queries --company" in text and "people add --company" in text and "people confirm" in text
     assert "a search result has no date and never counts" in text
+    assert "a manager only if their title fits the role's team" in text and "with `--force`" in text
     assert "people mark-bounced" in text and "people check --company" in text
     assert "`people check` only with `--dry-run`" in " ".join(render("morning-routine", uid, True).split())
 

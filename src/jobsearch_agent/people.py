@@ -25,10 +25,13 @@ PROFILE = re.compile(r"^https?://([a-z]{2,3}\.)?(www\.)?linkedin\.com/in/[^/?#]+
 
 
 def queries(company: str, team: str = "", person: str = "") -> dict[str, list[str]]:
-    """The web searches that find a company's recruiters and the head of the role's team, or one person's profile."""
-    if person:
-        return {"person": [f'site:linkedin.com/in "{person.replace(chr(34), "")}"']}
+    """The web searches that find a company's recruiters and the head of the role's team, or one person's profile.
+
+    The person search names the company too: a profile still lists a past employer, so it finds people who left.
+    """
     c = company.replace('"', "")
+    if person:
+        return {"person": [f'site:linkedin.com/in "{person.replace(chr(34), "")}" "{c}"']}
     lead = '("head of" OR director OR "engineering manager" OR manager OR lead)'
     manager = [f'site:linkedin.com/in "{c}" "{team.replace(chr(34), "")}" {lead}'] if team else []
     return {"recruiter": [f'site:linkedin.com/in "{c}" (recruiter OR "talent acquisition" OR "talent partner")'],
@@ -183,7 +186,8 @@ def find_team(jsa: str) -> str:
    role's team or department from the posting>"`, run each query with your own web search (never a LinkedIn page),
    and pass every result as a JSON list of {{"title", "url"}} to `{jsa} people add --company "<Company>"`. It keeps
    only recruiters and managers at that exact company and never anyone off limits. Pick one of each from what it
-   prints; only if it has none, a light LinkedIn people search. For each person picked from that list, open their
+   prints, a manager only if their title fits the role's team; if none fits, run the team query again and pass it
+   with `--force`. Only if there is still none, a light LinkedIn people search. For each person picked from that list, open their
    profile (one profile visit). If its current position is at the company, run `{jsa} people confirm <link>`; if not,
    `{jsa} people mark-left <link>` and pick the next."""
 
