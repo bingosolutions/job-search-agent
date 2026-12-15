@@ -121,6 +121,18 @@ Each group is one lane. A group's logic lives in its own module; shared files (s
 |---|---|---|---|---|---|---|---|
 | H1 | Lanes in `CLAUDE.md` and the plan's Needs, Touches and Lane columns | — | `CLAUDE.md`, `docs/plan.md` | H | 0.1 | none | ✅ #15, 2026-12-14 |
 
+### Group I: find the hiring team
+
+The routine finds the recruiter and hiring manager with its own web search (`site:linkedin.com/in` queries), so no outside people API or key is needed. Research: [competitors](research/competitors.md), [owned approach](research/owned-approach.md).
+
+| Step | Work | Needs | Touches | Lane | Days | Calls to verify live | Status |
+|---|---|---|---|---|---|---|---|
+| I1 | `jsa people`: search queries per company and team, parse result titles into name, title and company, keep only same-company recruiters and managers, drop anyone off limits, cache in `people.csv` so a company is searched at most once a month | — | `people.py`, `cli.py` | I | 0.5 | Web search result titles | 🔄 |
+| I2 | Morning routine: find the two people with `jsa people` before any LinkedIn search, reuse their links for connect requests, count a person fresh for email only after their profile shows the company that day, mark bounced addresses so they are never retried | I1 | `schedule.py`, `workflows/` | I | 0.5 | Web search, LinkedIn profile | ⬜ |
+| I3 | Job-change check: before a nudge, search the person again and skip the nudge if they have left the company | I1 | `people.py`, `outreach.py`, `schedule.py` | I | 0.25 | Web search | ⬜ |
+
+Not in v1: an SMTP mailbox check (needs a self-hosted server with port 25 open, such as Reacher on a VPS); outside email finders (Hunter, Monid).
+
 ## Phase 4: Hand off
 
 | # | Work | Status |
