@@ -24,14 +24,9 @@ MANAGER = re.compile(r"\bhead of\b|\bdirector\b|\bvp\b|vice president|\bmanager\
 PROFILE = re.compile(r"^https?://([a-z]{2,3}\.)?(www\.)?linkedin\.com/in/[^/?#]+", re.I)
 
 
-def queries(company: str, team: str = "", person: str = "") -> dict[str, list[str]]:
-    """The web searches that find a company's recruiters and the head of the role's team, or one person's profile.
-
-    The person search names the company too: a profile still lists a past employer, so it finds people who left.
-    """
+def queries(company: str, team: str = "") -> dict[str, list[str]]:
+    """The web searches that find a company's recruiters and the head of the role's team."""
     c = company.replace('"', "")
-    if person:
-        return {"person": [f'site:linkedin.com/in "{person.replace(chr(34), "")}" "{c}"']}
     lead = '("head of" OR director OR "engineering manager" OR manager OR lead)'
     manager = [f'site:linkedin.com/in "{c}" "{team.replace(chr(34), "")}" {lead}'] if team else []
     return {"recruiter": [f'site:linkedin.com/in "{c}" (recruiter OR "talent acquisition" OR "talent partner")'],
@@ -106,8 +101,7 @@ def searched_recently(rows: list[dict], company: str, today: dt.date | None = No
     """Whether the company was searched in the last SEARCH_DAYS, so its people can be reused."""
     day = today or dt.date.today()
     c = norm_company(company)
-    # Rows `check` added have no kind: they came from a search for one name, not for the company's team.
-    return any(norm_company(r["company"]) == c and r["kind"] and r["found"]
+    return any(norm_company(r["company"]) == c and r["found"]
                and (day - dt.date.fromisoformat(r["found"])).days < SEARCH_DAYS for r in rows)
 
 
@@ -157,38 +151,6 @@ def gone(rows: list[dict]) -> set[tuple[str, str]]:
     return {(_person(r["person"]), norm_company(r["company"])) for r in rows if r["status"] == "left"}
 
 
-def check(rows: list[dict], company: str, person: str, results: list[dict], today: dt.date | None = None) -> str:
-    """Whether a person still works at the company, from a web search for their name: there, left or unknown.
-
-    A result counts as them by their saved profile link, or, with no saved link, by name when exactly one result has
-    that name, since common names match strangers. Left marks them left in people.csv (adding them if missing), so no
-    nudge follows; a row already left or bounced stays as it is.
-    """
-    c, p = norm_company(company), _person(person)
-    known = next((r for r in rows if norm_company(r["company"]) == c and _person(r["person"]) == p), None)
-    hits = [(_link(x.get("url", "")), parse_result(x)) for x in results]
-    hits = [(link, parsed) for link, parsed in hits if link and parsed]
-    if known and known["link"]:  # a same-named profile at another link is a stranger, not a job change
-        mine = [h for h in hits if h[0] == known["link"]]
-    else:
-        named = [h for h in hits if _person(h[1][0]) == p]
-        mine = named if len(named) == 1 else []
-    if not mine:
-        return "unknown"
-    link, (_, title, found_at) = mine[0]
-    if same_company(found_at, company):
-        return "there"
-    if not title:  # "Name - Recruiter" reads like "Name - Company", so only a titled result can say they moved
-        return "unknown"
-    if known and known["status"] not in ("left", "bounced"):
-        known.update(status="left", notes="; ".join(x for x in (known["notes"], f"now {title} at {found_at}") if x))
-    elif not known:
-        rows.append({"company": company, "person": person, "title": "", "kind": "", "link": link,
-                     "found": (today or dt.date.today()).isoformat(), "confirmed": "", "status": "left",
-                     "notes": f"now {title} at {found_at}"})
-    return "left"
-
-
 # ---------------- morning-routine text ----------------
 
 def find_team(jsa: str) -> str:
@@ -229,14 +191,12 @@ def cmd_people(args):
 
     from . import paths, profile as P
     from .safety import _print
-    if args.action in ("queries", "add", "list", "check") and not args.company:
+    if args.action in ("queries", "add", "list") and not args.company:
         raise SystemExit(f"people {args.action} needs --company")
     if args.action in ("confirm", "mark-left", "mark-bounced") and not args.link:
         raise SystemExit(f"people {args.action} needs a profile link")
-    if args.action == "check" and not args.person:
-        raise SystemExit("people check needs --person")
     if args.action == "queries":
-        _print(queries(args.company, args.team or "", args.person or "")); return
+        _print(queries(args.company, args.team or "")); return
     path, rows = _rows(args)
     try:
         if args.action == "add":
@@ -246,9 +206,6 @@ def cmd_people(args):
             prof = P.load(paths.profile_path(paths.resolve_user(args.user)))
             add_results(rows, prof, args.company, results)
             out = listing(rows, args.company)
-        elif args.action == "check":
-            status = check(rows, args.company, args.person, _results(args.results))
-            out = {"person": args.person, "company": args.company, "status": status}
         elif args.action == "list":
             out = listing(rows, args.company, args.kind)
         elif args.action == "confirm":
@@ -257,21 +214,18 @@ def cmd_people(args):
             out = mark(rows, args.link, args.action.replace("mark-", ""), args.note or "")
     except (ValueError, OSError, json.JSONDecodeError) as e:
         raise SystemExit(str(e))
-    if not args.dry_run:
-        write_rows(path, PEOPLE_COLUMNS, rows)
+    write_rows(path, PEOPLE_COLUMNS, rows)
     _print(out)
 
 
 def add_commands(add) -> None:
     s = add("people", help="find the recruiter and hiring manager from web-search results")
-    s.add_argument("action", choices=["queries", "add", "list", "check", "confirm", "mark-left", "mark-bounced"])
+    s.add_argument("action", choices=["queries", "add", "list", "confirm", "mark-left", "mark-bounced"])
     s.add_argument("link", nargs="?", help="LinkedIn profile link (confirm, mark-left, mark-bounced)")
     s.add_argument("--company")
     s.add_argument("--team", help="the role's team or department, for the manager search")
-    s.add_argument("--person", help="a person's name (queries, check)")
     s.add_argument("--results", default="-", help='JSON list of {"title", "url"} or {"name", "job", "company", "url"} search results; - for stdin')
     s.add_argument("--kind", choices=["recruiter", "manager"])
     s.add_argument("--force", action="store_true", help="add results even if the company was searched recently")
     s.add_argument("--note")
-    s.add_argument("--dry-run", action="store_true", help="print the result and save nothing")
     s.set_defaults(fn=cmd_people)
