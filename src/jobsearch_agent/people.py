@@ -1,4 +1,4 @@
-"""Find the recruiter and hiring manager for a role from web-search results, without visiting LinkedIn.
+"""Find the recruiter and hiring manager for a role from web-search results, and keep who was found in people.csv.
 
 The engine never searches the web itself. The routine runs `queries()` with Claude's own web search and passes the
 result titles and links to `add_results()`. A search result has no date, so a person found this way is never fresh
@@ -163,9 +163,11 @@ def find_team(jsa: str) -> str:
    only a name (leave out a result whose text doesn't show both job and company). It keeps
    only recruiters and managers at that exact company and never anyone off limits. Pick one of each from what it
    prints, a manager only if their title fits the role's team; if none fits, run the team query again and pass it
-   with `--force`. Only if there is still none, a light LinkedIn people search. For each person picked from that list, open their
-   profile (one profile visit). If its current position is at the company, run `{jsa} people confirm <link>`; if not,
-   `{jsa} people mark-left <link>` and pick the next."""
+   with `--force`. Only if there is still none, a light LinkedIn people search. Open each picked person's profile (one
+   profile visit). If its current position is not at the company, run `{jsa} people mark-left <link>` if they are in
+   the list, and pick the next. If it is, and they came from the posting or a LinkedIn search, first record them:
+   `{jsa} people add --company "<Company>" --force` with [{{"name", "job", "company", "url"}}] copied from the
+   profile. Then run `{jsa} people confirm <link>`."""
 
 
 # ---------------- CLI ----------------

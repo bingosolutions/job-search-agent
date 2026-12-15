@@ -134,6 +134,7 @@ def test_routine_finds_people_by_web_search_and_never_dates_a_search_result(home
     text = " ".join(render("morning-routine", uid).split())
     assert "people queries --company" in text and "people add --company" in text and "people confirm" in text
     assert "a search result has no date and never counts" in text
+    assert 'people add --company "<Company>" --force` with [{"name", "job", "company", "url"}]' in text
     assert "a manager only if their title fits the role's team" in text and "with `--force`" in text
     assert "people mark-bounced" in text and "open their profile link (one profile visit" in text
     assert "no `people add`, `confirm` or `mark-*`" in " ".join(render("morning-routine", uid, True).split())
