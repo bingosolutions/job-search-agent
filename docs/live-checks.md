@@ -38,6 +38,7 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 ## Group C: application quality
 - `tools/make_pdfs.py --template modern` and `--template compact` print as intended in Chrome, and a long resume gets the page WARNING when pypdf is installed for the `python3` the routine runs (otherwise it reports the check as skipped).
 - In a real morning run, a product on neither `products_used` list ends up under "Questions for you" and its application is held, not submitted.
+- With `unknown_product: omit`, a form that asks whether the user has used an unknown product holds that one application, and the others are submitted.
 
 ## Interviews and offers
 - Web search in a morning run returns pay ranges with source URLs for `jsa salary set`.
@@ -45,3 +46,8 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 
 ## Operations
 - `jsa live-checks render`: a supervised Claude session with Claude in Chrome follows the prompt, stops before every Submit and Send, and writes the results file.
+
+## Morning routine options
+- With `applications_per_day` above 10, a run cut off between batches leaves a report with every finished batch and a run log the next run resumes from.
+- With `cold_email: false`, a rejection thank-you goes out as a reply in the thread while `jsa mailbox limit` shows 0 left.
+- With `outreach_contacts: recruiter_first`, Connect and Add a note work from the people-search row and the posting's hiring-team card without opening the profile.

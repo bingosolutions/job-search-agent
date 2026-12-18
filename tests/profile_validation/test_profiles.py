@@ -47,6 +47,30 @@ def test_unknown_fields_rejected():
     assert P.validate(prof)
 
 
+def _routine(**options):
+    prof = base()
+    prof.setdefault("automation", {})["morning_routine"] = options
+    return prof
+
+
+def test_morning_routine_options_are_checked():
+    assert P.validate(_routine(applications_per_day=50, cold_email=False, unknown_product="omit",
+                               outreach_contacts="recruiter_first", linkedin_invites_per_run=20)) == []
+    for bad in ({"applications_per_day": 51}, {"cold_email": "no"}, {"unknown_product": "deny"},
+                {"outreach_contacts": "executives"}, {"linkedin_invites_per_run": 26}):
+        assert P.validate(_routine(**bad)), bad
+
+
+def test_summary_shows_the_morning_routine_options():
+    text = P.summary_markdown(_routine(sender_email="a@example.com"))
+    assert "10 applications a day; 35 emails a day, stopping at 10% bounces; 10 LinkedIn profile visits and 20" in text
+    assert "Morning routine outreach: the hiring manager and a recruiter for each role" in text
+    text = P.summary_markdown(_routine(applications_per_day=50, cold_email=False, unknown_product="omit",
+                                       outreach_contacts="recruiter_first"))
+    assert "50 applications a day; no cold email (email_outreach and follow_up_email are not used" in text
+    assert "Morning routine outreach: one person per role, recruiter first" in text
+
+
 def test_skeleton_is_valid_draft_but_cannot_be_approved(home):
     from jobsearch_agent import paths
     path = paths.profile_path("newbie")

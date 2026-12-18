@@ -48,7 +48,7 @@ application:
 `jsa variant pick --kind cover_opening` returns the least-used variant of that kind, so each gets a fair share. The morning routine picks one per role and records it.
 
 ## Change course
-When a role type, a company group, or the whole search reaches `strategy.no_reply_after` applications (default 25) with no replies, the funnel puts a "Change course" warning at the top, and the morning report repeats it first.
+When a role type, a company group, or the whole search reaches `strategy.no_reply_after` applications (default 25) with no replies, the funnel puts a "Change course" warning at the top, and the morning report repeats it under "Change course".
 
 ## Fit-first ranking
 Once a company group or role type has `strategy.fit_first_min_applications` applications (default 10), `jsa evaluate`, `discover` and `track add` move its score by up to `strategy.fit_first_max_points` (default 0.5) each for its reply rate against the overall rate; a gap of 25 points or more gives the full amount. Each change shows in `adjustments_and_caps` with the numbers behind it. Without enough data nothing changes; set `fit_first_max_points: 0` to turn it off.

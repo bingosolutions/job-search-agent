@@ -65,7 +65,12 @@ def product_status(prof: dict, name: str, answers: str = "") -> dict:
     found = [m.group(2).lower() for m in ANSWER_LINE.finditer(answers) if _norm(m.group(1)) == key]
     if found and len(set(found)) == 1:
         return {"product": name, "status": found[0], "note": "from answers.md"}
-    return {"product": name, "status": "ask", "note": "never claim it and never deny it; ask the user"}
+    return {"product": name, "status": "ask", "note": "never claim it and never deny it; " + (
+        "leave it out, and ask the user only when a form asks about it" if _omit_unknown(prof) else "ask the user")}
+
+
+def _omit_unknown(prof: dict) -> bool:
+    return prof.get("automation", {}).get("morning_routine", {}).get("unknown_product") == "omit"
 
 
 def product_line(res: dict) -> str:
@@ -278,10 +283,15 @@ def routine_rules(prof: dict, jsa: str, data: str, name: str) -> str:
     if heads:
         lines.append("- Headline facts, strongest first: " + "; ".join(f["text"] for f in heads) + ". Resumes and cover "
                      "letters lead with them and outreach uses one, numbers exactly as recorded.")
+    ask = (f"""the resume, letter and outreach say nothing either way about using it, and the
+  application is submitted as usual. Only when the form itself asks whether {name} has used the product: record the
+  question under "Questions for you" and do not submit that application until {name} answers."""
+           if _omit_unknown(prof) else
+           f"""put the question at the top of the report under "Questions for you",
+  prepare the application, and do not submit it until {name} answers, even with a standing approval to submit.""")
     lines.append(f"""- Products and tools: before any answer, letter or message says {name} has or hasn't used a product, run
   `{jsa} products check "<product>"`. yes: you may say it was used, as recorded. no: answer No or leave it out.
-  ask: never claim it and never deny it; put the question at the top of the report under "Questions for you",
-  prepare the application, and do not submit it until {name} answers, even with a standing approval to submit.
+  ask: never claim it and never deny it; {ask}
   Save each answer to {data}/answers.md as a line `Product <name>: yes` or `Product <name>: no`. A role held only
   for a product question is the one exception to never preparing a role twice: once the answer is there, finish it.""")
     return "\n".join(lines)
@@ -305,7 +315,8 @@ def summary_lines(prof: dict) -> list[str]:
                              if p.get("where") or p.get("how_much") else "")
                 for p in map(_product, pu[status])))
     if pu:
-        out.append("- Any other product: asked, never claimed or denied")
+        out.append("- Any other product: never claimed or denied; " + (
+            "left out, and asked only when a form asks" if _omit_unknown(prof) else "asked, and the application waits"))
     template = prof.get("application", {}).get("resume", {}).get("template")
     if template:
         out.append(f"- Resume PDF template: {template}")

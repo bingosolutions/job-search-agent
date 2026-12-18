@@ -31,6 +31,24 @@ Task names describe the job, not the cadence. Any task can be scheduled at any i
 - `jsa pause` and `jsa resume` turn sending off and on without editing (and un-approving) the profile. A paused run still searches, fills and drafts.
 - Each run first resumes the items the last run left unfinished (`jsa runlog unfinished`), uses `jsa mailbox limit` as the day's email cap, and checks the email-format cache. Details: [safety.md](safety.md).
 
+## Morning routine options
+`automation.morning_routine` in the profile sets how the morning routine runs. Leave an option out to keep its default.
+
+| Option | Default | What it does |
+|---|---|---|
+| `applications_per_day` | 10 | Submitted applications to aim for, up to 50. Above 10 the run works in batches of 10 (search, draft, submit, log, then the next batch), appends each batch to the report so a cut-off run still leaves a true report, prefers forms that need no account, lists account-only sites under "Sign in to apply" (top target companies are still prepared), keeps a base resume per role family, and says at the top of the report what stopped it short of the target. |
+| `emails_per_day`, `bounce_stop_percent` | 35, 10 | Outreach email limits; see [safety.md](safety.md). |
+| `linkedin_profile_visits` | 10 | Profile visits a run. |
+| `linkedin_invites_per_run` | 20 | Connection requests a run. Roles past the cap get their person and note drafted and logged as held; `jsa to-send` lists them, oldest first, for the next run, and drops each after 14 days, a sent note or an answer from the company. |
+| `outreach_contacts` | `manager_and_recruiter` | `recruiter_first`: one person per role, the one most likely to reply: the job poster or hiring-team contact, then a recruiter, then at a small company the direct manager; never a senior executive at a larger company. The run connects from the posting or search result without opening the profile where it can. |
+| `cold_email` | `true` | `false`: LinkedIn-only outreach. No outreach email, nudges, address or format research, or email queue, even with `email_outreach` or `follow_up_email` approved. Email is only a reply inside an existing thread (a rejection thank-you, a thank-you queue row); the daily email limit does not hold those back, but the pause switch and any mail-provider warning do. |
+| `unknown_product` | `hold` | A product on neither `products_used` list. `hold`: ask, and hold the application. `omit`: the resume, letter and outreach say nothing about it and the application is submitted; it is held only when the form asks. Either way the product is never claimed or denied. |
+
+Every run also keeps going past a question: a role that needs an answer is set aside as needs-user and recorded with `jsa questions add`, everything else is finished, and the report lists every question and every tab left open for the user at the top.
+
+## Keeping an installed task aligned
+A user's installed morning task must be exactly what `jsa schedule render morning-routine` prints from their profile. A rule added by hand to an installed task file is drift: the next render drops it, and other users never get it. Port each one to the engine as a generic profile option (with a default that keeps today's behaviour), then set the option in that user's profile, re-approve it and re-render the task.
+
 ## Limits
 - **Different permissions.** Scheduled runs may have fewer tools or different permission settings than interactive sessions. If a tool is missing, the run says so in its report instead of pretending.
 - **Prepare-only, except the morning routine.** A scheduled run can't ask for approval, so it never submits, sends, fills forms or contacts anyone. Those items go under "Needs you" in the report. `morning-routine` acts only on the profile's `permissions.standing_approvals`; see [safety.md](safety.md).
