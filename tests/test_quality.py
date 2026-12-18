@@ -78,6 +78,11 @@ def test_product_status_yes_no_ask():
     assert Q.product_status(prof, "Gainsight")["status"] == "ask"  # on both lists
     assert Q.product_status(prof, "Zendesk")["status"] == "ask"
     assert Q.product_status(_prof(), "Zendesk")["status"] == "ask"
+    assert Q.product_status(_prof(), "Zendesk")["note"].endswith("ask the user")
+    omit = _prof()
+    omit["automation"]["morning_routine"]["unknown_product"] = "omit"
+    res = Q.product_status(omit, "Zendesk")
+    assert res["status"] == "ask" and "leave it out" in res["note"]
 
 
 def test_product_answers_file_counts_after_the_profile():

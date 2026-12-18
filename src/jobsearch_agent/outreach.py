@@ -22,6 +22,7 @@ THANKS_COLUMNS = ["id", "added", "person", "company", "channel", "address or lin
 REFERRAL_COLUMNS = ["date", "company", "role", "person", "title", "link", "status", "notes"]
 # Tracker statuses after which a nudge is never right: an answer came, or the role is over.
 _TRACKER_STOP = {"interviewing", "offer", "accepted", "closed", "withdrawn", "on-hold", "skipped"}
+HOLD_DAYS = 14  # a held LinkedIn note older than this is dropped, not sent
 
 
 def read_rows(path: Path) -> list[dict]:
@@ -77,7 +78,7 @@ def nudges_due(outreach: list[dict], tracker_rows: list[dict], prof: dict, today
     today = today or dt.date.today()
     fu = prof.get("application", {}).get("followup", {})
     wait, cap = fu.get("days_after_apply", 7), fu.get("max_followups", 2)
-    if cap <= 0:
+    if cap <= 0 or prof.get("automation", {}).get("morning_routine", {}).get("cold_email") is False:
         return []
     # An answer from anyone at a company (or a no with no person, such as an ATS mail) ends every thread there.
     answered = {norm_company(r.get("company")) for r in outreach
@@ -116,6 +117,43 @@ def nudges_due(outreach: list[dict], tracker_rows: list[dict], prof: dict, today
                     "first_sent": min(dates).isoformat(), "last_sent": max(dates).isoformat(),
                     "nudge": f"{nudged + 1} of {cap}"})
     return sorted(due, key=lambda d: d["last_sent"])
+
+
+# ---------------- I4: LinkedIn notes held for a later run ----------------
+
+def to_send(outreach: list[dict], tracker_rows: list[dict], prof: dict, today: dt.date | None = None) -> list[dict]:
+    """LinkedIn notes a run drafted but could not send within its invite cap, oldest first.
+
+    A note is a row with channel linkedin and status held. It leaves the list once any row for that person is sent,
+    the company answers or its role is over, or HOLD_DAYS pass. Fails closed like nudges_due.
+    """
+    today = today or dt.date.today()
+    answered = {norm_company(r.get("company")) for r in outreach
+                if (r.get("status") or "").strip().lower() in ("replied", "no")}
+    stopped_roles = {(norm_company(r.get("company")), norm_title(r.get("role"))) for r in tracker_rows
+                     if r.get("status") in _TRACKER_STOP}
+    threads: dict[tuple, list[dict]] = {}
+    for r in outreach:
+        if "linkedin" in (r.get("channel") or "").lower():
+            threads.setdefault((_person(r.get("person")), norm_company(r.get("company"))), []).append(r)
+
+    due = []
+    for (person, company), rows in threads.items():
+        dates = [_date(r.get("date")) for r in rows]
+        if not person or company in answered or None in dates:
+            continue
+        if any((r.get("status") or "").strip().lower() != "held" for r in rows):
+            continue
+        first = rows[dates.index(min(dates))]
+        role = norm_title(first.get("role"))
+        if any(c == company and (not role or not t or t == role) for c, t in stopped_roles):
+            continue
+        if (today - min(dates)).days > HOLD_DAYS or off_limits(prof, first.get("company", ""), first.get("person", "")):
+            continue
+        due.append({"company": first.get("company", ""), "role": first.get("role", ""), "person": first.get("person", ""),
+                    "title": first.get("title", ""), "link": first.get("address or link", ""),
+                    "held": min(dates).isoformat(), "note": first.get("notes", "")})
+    return sorted(due, key=lambda d: d["held"])
 
 
 # ---------------- D2: approved thank-you queue ----------------
@@ -198,6 +236,13 @@ def referral_add(rows: list[dict], prof: dict, company: str, person: str, role: 
 
 # ---------------- morning-routine text (schedule.py wraps each (do, draft) pair in its _act) ----------------
 
+def held_notes(jsa: str) -> tuple[str, str]:
+    return (f"""run `{jsa} to-send` and send each note it lists to its person as a connection request, oldest
+   first; they count toward the run's connection requests. After each, set that outreach.csv row's status to sent and
+   its date to today.""",
+            f'run `{jsa} to-send` and list each note it prints under "Outreach to send"')
+
+
 def referral_search(jsa: str, visits: int, name: str) -> str:
     return f"""5b. Referrals, before applying: for each picked role run `{jsa} referrals list --company "<Company>"` and skip
    anyone already asked. Then one LinkedIn people search per company, target companies first, using at most
@@ -229,10 +274,12 @@ def nudge_send(jsa: str, sender: str) -> tuple[str, str]:
             "once: skip any drafted in an earlier report")
 
 
-def thanks_queue(jsa: str, name: str, sender: str) -> tuple[str, str]:
+def thanks_queue(jsa: str, name: str, sender: str, cold_email: bool = True) -> tuple[str, str]:
     only_user = f"Never run `thanks add` or `thanks approve`: only {name} writes and approves the queue."
+    how = ("as a new email to the address" if cold_email else
+           "as a reply in the existing thread with that address (no thread: leave the row queued and list it)")
     return (f"""Run `{jsa} thanks list --ready --json` and send each row's text exactly as written, changing
-   nothing: email rows as a new email to the address from {sender} (confirm Gmail is signed in as {sender}
+   nothing: email rows {how} from {sender} (confirm Gmail is signed in as {sender}
    first), LinkedIn rows as a message at the link. Stop LinkedIn at any limit or verification page. After each send run `{jsa} thanks mark-sent <id>` (it refuses a second send).
    {only_user}""",
             f"Run `{jsa} thanks list --ready --json` and list each approved row to send. {only_user}")

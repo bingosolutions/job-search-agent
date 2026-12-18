@@ -400,9 +400,13 @@
         "morning_routine": {
           "type": "object", "additionalProperties": false,
           "properties": {
-            "applications_per_day": {"type": "integer", "minimum": 1, "maximum": 25},
+            "applications_per_day": {"type": "integer", "minimum": 1, "maximum": 50, "description": "Submitted applications to aim for each run. Above 10 the routine works in batches of 10 and skips account-only sites."},
             "emails_per_day": {"type": "integer", "minimum": 0, "maximum": 50},
             "linkedin_profile_visits": {"type": "integer", "minimum": 0, "maximum": 20},
+            "linkedin_invites_per_run": {"type": "integer", "minimum": 0, "maximum": 25, "description": "Most connection requests a run. Roles it leaves out wait in `jsa to-send`. Default 20."},
+            "outreach_contacts": {"enum": ["manager_and_recruiter", "recruiter_first"], "description": "manager_and_recruiter (default): the hiring manager and a recruiter for each role. recruiter_first: one person per role, the one most likely to reply."},
+            "cold_email": {"type": "boolean", "description": "false: no outreach email, nudges, address research or email queue, whatever the standing approvals say. Email is only a reply inside an existing thread. Default true."},
+            "unknown_product": {"enum": ["hold", "omit"], "description": "A product on neither products_used list. hold (default): ask, and hold the application. omit: say nothing about it and submit; hold only when the form asks."},
             "bounce_stop_percent": {"type": "number", "minimum": 1, "maximum": 25},
             "sender_email": {"type": "string", "description": "The personal mailbox outreach is sent from, in Chrome. Never a work mailbox."},
             "linkedin_search_terms": {"type": "array", "items": {"type": "string"}}

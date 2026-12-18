@@ -259,6 +259,13 @@ def cmd_nudges(args):
     _out(outreach.nudges_due(rows, _tracker(user, prof).rows, prof, gone=gone))
 
 
+def cmd_to_send(args):
+    from . import outreach
+    user = paths.resolve_user(args.user)
+    prof = _load_profile(user)
+    _out(outreach.to_send(outreach.read_rows(paths.user_dir(user) / "outreach.csv"), _tracker(user, prof).rows, prof))
+
+
 def cmd_thanks(args):
     from . import outreach as O
     user = paths.resolve_user(args.user)
@@ -675,6 +682,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     add("followups", help="what needs a follow-up").set_defaults(fn=cmd_followups)
     add("nudges", help="outreach emails due a follow-up nudge").set_defaults(fn=cmd_nudges)
+    add("to-send", help="LinkedIn notes held for a later run, oldest first").set_defaults(fn=cmd_to_send)
 
     s = add("thanks", help="thank-you queue: add/list/approve/mark-sent")
     s.add_argument("action", choices=["add", "list", "approve", "mark-sent"])

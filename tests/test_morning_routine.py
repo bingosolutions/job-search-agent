@@ -27,7 +27,7 @@ def _with_employer_and_targets(prof):
 def test_morning_routine_drafts_without_standing_approvals(home):
     uid = install_example("new-grad-marketing")
     text = render("morning-routine", uid)
-    assert text.count("Not pre-approved") == 7
+    assert text.count("Not pre-approved") == 8
     assert "click Submit, confirm" not in text
     assert "discover --add" not in text
 
@@ -123,3 +123,83 @@ def test_morning_routine_batches_account_walled_portals(home):
     assert "create an account, type or set a password" in text
     assert 'sign-in batch at the top of "Needs you first"' in text
     assert '"sign-in: google"' in text and '"sign-in: password"' in text
+
+
+ALL_APPROVALS = ["submit_clean_applications", "email_outreach", "linkedin_outreach", "rejection_thank_you",
+                 "follow_up_email", "referral_ask"]
+
+
+def _render_with(uid, dry_run=False, **options):
+    def grant(prof):
+        prof["permissions"]["standing_approvals"] = list(ALL_APPROVALS)
+        prof["automation"]["morning_routine"] = {"sender_email": "jordan@example.com", **options}
+    _edit(uid, grant)
+    return " ".join(render("morning-routine", uid, dry_run=dry_run).split())
+
+
+def test_a_target_above_ten_is_worked_in_batches(home):
+    uid = install_example("new-grad-marketing")
+    text = _render_with(uid, applications_per_day=10)
+    assert "Pick exactly 10 new roles" in text and "batches" not in text and "Sign in to apply" not in text
+    text = _render_with(uid, applications_per_day=50)
+    assert "target is 50 submitted applications. Work in batches of 10" in text and "Pick exactly" not in text
+    assert "append it to the report" in text and "a short day is reported, never padded" in text
+    assert "prefer a form that needs no account" in text and "only when there is no other way" not in text
+    assert "similar) at a top target company: make the PDFs" in text
+    assert 'At any other company do not prepare an account-walled role: list it in one line under "Sign in to apply"' in text
+    assert "base resume for its role family" in text and "/materials/base-resumes/" in text
+    assert "one table row per role" in text and "when it is under 50, what stopped the run" in text
+    assert "/dry-run/base-resumes/" in _render_with(uid, dry_run=True, applications_per_day=50)
+
+
+def test_cold_email_off_leaves_linkedin_and_in_thread_replies(home):
+    uid = install_example("new-grad-marketing")
+    on = _render_with(uid)
+    assert "9. Email the same two people" in on and "10b. Follow-ups" in on and "email-queue.csv" in on
+    for dry_run in (False, True):
+        text = _render_with(uid, dry_run=dry_run, cold_email=False)
+        for gone in ("9. Email", "10b.", "email_check", "email-queue", "formats", "nudges", "mailbox limit",
+                     "Draft each email", '"Bounced"'):
+            assert gone not in text, gone
+    assert "8. LinkedIn: every submitted role" in text
+    text = _render_with(uid, cold_email=False)
+    assert "sends no outreach email, follow-up email or any other new email, whatever the standing approvals say" in text
+    assert "no daily email limit holds it back; the pause switch does" in text
+    assert "reply once in the same thread only" in text and "mailbox record --sent 1 --bounced 0" in text
+    assert "email rows as a reply in the existing thread" in text and "new email to the address" not in text
+
+
+def test_unknown_product_omit_submits_without_mentioning_it(home):
+    uid = install_example("new-grad-marketing")
+    hold = _render_with(uid)
+    assert "prepare the application, and do not submit it until Jordan Lee answers" in hold
+    text = _render_with(uid, unknown_product="omit")
+    assert "ask: never claim it and never deny it; the resume, letter and outreach say nothing either way" in text
+    assert "the application is submitted as usual. Only when the form itself asks" in text
+    assert "prepare the application, and do not submit it until" not in text
+
+
+def test_recruiter_first_picks_one_person_within_the_invite_cap(home):
+    uid = install_example("new-grad-marketing")
+    two = _render_with(uid)
+    assert "find TWO people" in two and "at most 10 profile visits and 20 connection requests a run" in two
+    text = _render_with(uid, outreach_contacts="recruiter_first", linkedin_invites_per_run=12)
+    assert "find ONE person, the one most likely to reply" in text and "TWO people" not in text
+    assert "people list --company \"<Company>\" --kind recruiter" in text
+    assert "Never a vice president, C-level or other senior executive at a larger company" in text
+    assert "without opening the profile wherever the button is there" in text
+    assert "Send at most 12 connection requests a run" in text and "9. Email the same one person" in text
+    assert "to-send` and send each note it lists to its person as a connection request, oldest first" in text
+    assert "status held" in text and "drops it after 14 days" in text
+    assert "weekly-invite limit or security check" in text
+
+
+def test_questions_wait_for_the_end_of_the_run(home):
+    uid = install_example("new-grad-marketing")
+    text = " ".join(render("morning-routine", uid).split())
+    assert "Never stop, pause or wait on a question while other work is left" in text
+    assert "tracker status needs-user, run log needs-user, the question recorded with `questions add`" in text
+    assert 'list it once under "Tabs open for you", and keep working' in text
+    order = [text.index(s) for s in ('- "Questions for you"', '- "Tabs open for you"', '- "Needs your reply"',
+                                     '- "Change course"', '- "Submitted today"')]
+    assert order == sorted(order)

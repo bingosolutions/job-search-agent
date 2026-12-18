@@ -57,6 +57,57 @@ def test_no_nudge_once_the_tracker_moves_on_or_max_is_zero():
     assert _due(rows, prof=never) == []
 
 
+def test_no_nudge_when_cold_email_is_off():
+    off = {**PROF, "automation": {"morning_routine": {"cold_email": False}}}
+    assert _due([_row("2026-03-01", "sent")], prof=off) == []
+
+
+def _held(date, status="held", **kw):
+    return {**_row(date, status, channel="linkedin", **kw), "address or link": "https://www.linkedin.com/in/riley",
+            "notes": "Hi Riley, I applied for the Analyst role."}
+
+
+def _to_send(rows, tracker_rows=()):
+    return O.to_send(rows, list(tracker_rows), PROF, TODAY)
+
+
+def test_held_linkedin_notes_wait_oldest_first():
+    rows = [_held("2026-03-18", person="Sam Lee", company="Globex"), _held("2026-03-10")]
+    first, second = _to_send(rows)
+    assert (first["person"], first["held"], first["note"]) == ("Riley Stone", "2026-03-10", rows[1]["notes"])
+    assert second["company"] == "Globex" and second["link"].endswith("/in/riley")
+
+
+@pytest.mark.parametrize("rows", [
+    [_held("2026-03-05")],  # older than 14 days
+    [_held("2026-03-10"), _held("2026-03-12", "sent")],  # the note went out
+    [_held("2026-03-10"), _row("2026-03-12", "no", person="")],  # the company said no
+    [_held("2026-03-10"), _row("2026-03-12", "replied", person="Sam Lee")],  # someone there answered
+    [_held("03/10/2026")],  # unreadable date: fail closed
+    [_held("2026-03-10", "on hold")],  # unknown status: fail closed
+    [_row("2026-03-10", "held")],  # a held email is not a LinkedIn note
+    [_held("2026-03-10", company="Day Job LLC")],
+    [_held("2026-03-10", person="Pat Doe")],
+])
+def test_held_note_is_dropped(rows):
+    assert _to_send(rows) == []
+
+
+def test_held_note_is_dropped_once_the_role_is_over():
+    rows = [_held("2026-03-10")]
+    assert _to_send(rows, [{"company": "Acme Inc.", "role": "Analyst", "status": "closed"}]) == []
+    assert len(_to_send(rows, [{"company": "Acme", "role": "Designer", "status": "closed"}])) == 1
+
+
+def test_to_send_cli_lists_held_notes(home, capsys):
+    uid = install_example("new-grad-marketing")
+    row = _held(dt.date.today().isoformat())
+    O.write_rows(paths.user_dir(uid) / "outreach.csv", O.OUTREACH_COLUMNS, [row])
+    capsys.readouterr()
+    run_cli("--user", uid, "to-send")
+    assert json.loads(capsys.readouterr().out)[0]["person"] == "Riley Stone"
+
+
 def test_thank_you_queue_sends_only_approved_unchanged_text_once():
     rows = []
     r = O.thanks_add(rows, PROF, "Riley Stone", "Acme", "email", "riley@acme.example", "Thank you, Riley.")

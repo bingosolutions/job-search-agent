@@ -144,8 +144,26 @@ def gone(rows: list[dict]) -> set[tuple[str, str]]:
 
 # ---------------- morning-routine text ----------------
 
-def find_team(jsa: str) -> str:
-    """Step 8's way to find the two people: the posting, then people.csv, then web search, then LinkedIn."""
+def find_team(jsa: str, recruiter_first: bool = False) -> str:
+    """Step 8's way to find who to contact: the posting, then people.csv, then web search, then LinkedIn."""
+    if recruiter_first:
+        return f"""Take the first of these that turns up: (1) the job poster or anyone under "Meet the hiring team" on the
+   posting; (2) a recruiter, talent acquisition partner or sourcer at the company, best of all one who hires for the
+   role's team: `{jsa} people list --company "<Company>" --kind recruiter`, and if it is empty run `{jsa} people
+   queries --company "<Company>" --team "<the role's team or department from the posting>"`, run each query with
+   your own web search (never a LinkedIn page), and pass the linkedin.com/in results to `{jsa} people add --company
+   "<Company>"` as a JSON list of {{"title", "url"}}, or of {{"name", "job", "company", "url"}} copied word for word
+   from the result text when the title is only a name (leave out a result whose text doesn't show both job and
+   company); then, only if there is still no recruiter, one light LinkedIn people search; (3) at a small company
+   (about 50 people or fewer) with no recruiter, the role's direct manager or the founder. Never a vice president,
+   C-level or other senior executive at a larger company: if no one else is found, log "no contact found <date>" in
+   outreach.csv notes for that role and go on.
+   Connect from the posting's hiring-team card or the people-search row (Connect, then Add a note) without opening
+   the profile wherever the button is there; a profile you open is one profile visit. If an opened profile's current
+   position is not at the company, run `{jsa} people mark-left <link>` if they are in the list, and pick the next. If
+   it is, record anyone who came from the posting or a LinkedIn search with `{jsa} people add --company "<Company>"`
+   and [{{"name", "job", "company", "url"}}] copied from the profile, then run `{jsa} people confirm <link>` if
+   `people add` or `people list` shows them."""
     return f"""Look at "Meet the hiring team" on the posting first. Otherwise run `{jsa} people list --company
    "<Company>"`. If it has no recruiter or no manager, run `{jsa} people queries --company "<Company>" --team "<the
    role's team or department from the posting>"`, run each query with your own web search (never a LinkedIn page),
