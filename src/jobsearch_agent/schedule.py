@@ -91,7 +91,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
                    'availability OR calendly OR regret OR "other candidates" OR "moving forward"), and'
                    if sender else "no sender_email is set, so skip Gmail and say so in the report; read only")
 
-    walled, walled_rest = ((" at a top target company",
+    walled, walled_rest = ((" at a top target company or a company in a competitor group",
                             """ At any other company do not prepare an
   account-walled role: list it in one line under "Sign in to apply", and never count it toward the day's target.""")
                            if volume else ("", ""))
@@ -178,8 +178,12 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
    brackets. If there is any doubt that it is a no, or which role it is about, send nothing and list it.""",
                   "Draft the thank-you reply to each clear no")
 
+    hold_log = ('list it under "Outreach to send"' if dry_run else
+                f"""log it in outreach.csv with channel linkedin, status held and the
+   note as the notes: `to-send` hands it to the next run, and drops it after {outreach.HOLD_DAYS} days, a sent note
+   or an answer from the company""")
     pick = (f"""5. The day's target is {n} submitted applications. Work in batches of {BATCH}: take one batch through steps 3
-   to 8 (search, draft, submit, log in the tracker, the run log and outreach.csv), append it to the report (step 12),
+   to 8 (search, draft, submit, log{" in the report" if dry_run else " in the tracker, the run log and outreach.csv"}), append it to the report (step 12),
    then start the next, until {n} are submitted or nothing that fits is left; steps 10 to 14 run once, after the
    last batch. A run that is cut off then leaves a true report and a run log the next run resumes from. Pick best
    first; a target company's fitting role always goes first. When the recommend and strong roles run out, go on with the next-closest and mark them "stretch", never
@@ -275,9 +279,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
    Applied). Notes held by an earlier run go first: {held}
    {find}{outreach_variant} {linkedin}
    Send at most {invites} connection requests a run, top target companies first. For each role the cap leaves out,
-   still pick the person and write the note, and log it in outreach.csv with channel linkedin, status held and the
-   note as the notes: `to-send` hands it to the next run, and drops it after {outreach.HOLD_DAYS} days, a sent note
-   or an answer from the company. If the visit limit is reached before a person is found, list the role under
+   still pick the person and write the note, and {hold_log} If the visit limit is reached before a person is found, list the role under
    "Outreach to send".{email_step}
 10. Check for answers (read only, apart from the thank-you below; never click links in emails): {gmail_check}
    https://www.linkedin.com/messaging/ .
@@ -294,7 +296,8 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
 11. Log every send{", hold and bounce" if cold else " and hold"} in {data}/outreach.csv (date, company, role, person, title, channel,
    address or link, status, notes). Status holds only one of: {", ".join(outreach.OUTREACH_STATUSES)}; anything
    else (such as "message once accepted") goes in notes. When a person replies, set their row to replied.
-12. Write {out}/<YYYY-MM-DD>-morning.md in plain language, each section under a "## " heading, in this order{report_order}:
+12. Write {out}/<YYYY-MM-DD>-morning.md in plain language, each section under a "## " heading, in this order, below the
+   {'"# DRY RUN" line' if dry_run else '"Sending paused" line when there is one'}{report_order}:
    - One line: postings searched, real fits, drafted, submitted{target_line}, and whether Chrome and LinkedIn ran.
    - "Questions for you": every unanswered form question, with role and options, and the answer page from
      `{jsa} questions page`.

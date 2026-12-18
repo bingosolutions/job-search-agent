@@ -145,11 +145,14 @@ def test_a_target_above_ten_is_worked_in_batches(home):
     assert "target is 50 submitted applications. Work in batches of 10" in text and "Pick exactly" not in text
     assert "append it to the report" in text and "a short day is reported, never padded" in text
     assert "prefer a form that needs no account" in text and "only when there is no other way" not in text
-    assert "similar) at a top target company: make the PDFs" in text
+    assert "similar) at a top target company or a company in a competitor group: make the PDFs" in text
     assert 'At any other company do not prepare an account-walled role: list it in one line under "Sign in to apply"' in text
     assert "base resume for its role family" in text and "/materials/base-resumes/" in text
     assert "one table row per role" in text and "when it is under 50, what stopped the run" in text
-    assert "/dry-run/base-resumes/" in _render_with(uid, dry_run=True, applications_per_day=50)
+    dry = _render_with(uid, dry_run=True, applications_per_day=50)
+    assert "/dry-run/base-resumes/" in dry and "status held" not in dry and "the run log and outreach.csv" not in dry
+    assert 'below the "# DRY RUN" line' in dry
+    assert 'below the "Sending paused" line when there is one' in text
 
 
 def test_cold_email_off_leaves_linkedin_and_in_thread_replies(home):
