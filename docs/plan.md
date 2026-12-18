@@ -140,7 +140,7 @@ A user's installed morning task must be what `jsa schedule render` gives from th
 
 | Step | Work | Needs | Touches | Lane | Days | Calls to verify live | Status |
 |---|---|---|---|---|---|---|---|
-| J1 | The alignment rule in the docs: a hand-added rule in an installed task is drift, ported here as an option | — | `docs/scheduled-tasks.md` | I | 0.1 | none | 🔄 #17 |
+| J1 | The alignment rule in the docs: a hand-added rule in an installed task is drift, ported here as an option | — | `docs/`, `onboarding/` | I | 0.1 | none | 🔄 #17 |
 | J2 | Daily target up to 50 applications. Above 10 the routine works in batches of 10 and appends each to the report, prefers forms that need no account, lists account-only sites instead of preparing them (top targets aside), keeps a base resume per role family, reports submitted roles as table rows, and says what stopped it when it misses the target | 1, G8 | `schedule.py`, `profile.py`, schema | I | 0.5 | A run cut off between batches | 🔄 #17 |
 | J3 | Cold email switch (`cold_email`): off means LinkedIn-only outreach, no nudges, no address research or email queue; email only as in-thread replies, which the bounce-rate limit does not hold back | A4, D1, I2 | `schedule.py`, `safety.py`, `outreach.py`, `profile.py`, schema | I | 0.5 | Gmail in-thread reply | 🔄 #17 |
 | J4 | Unknown products (`unknown_product`): hold the application, or leave the product out and submit, holding only when the form asks about it | C2 | `quality.py`, `schedule.py`, `profile.py`, schema | I | 0.25 | A form that asks about a product | 🔄 #17 |
