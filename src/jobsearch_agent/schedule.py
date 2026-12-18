@@ -12,7 +12,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from . import funnel, outreach, paths, profile as profile_mod, quality, safety
+from . import funnel, outreach, paths, people, profile as profile_mod, quality, safety
 from .links import board_url
 
 TASKS = {
@@ -129,13 +129,16 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
                  f"""Send from {sender} in Chrome only: confirm the signed-in account is {sender} first; if Chrome or
    Gmail can't be reached, send nothing and say so. Before any guessed address, run
    `python3 "{root}/tools/email_check.py" "First Last" domain.com --format <fmt> --evidence <n> --share <0-1>
-   --person-source-date <YYYY-MM-DD>` and send only on SEND; published addresses are always fine. In Gmail type To,
+   --person-source-date <YYYY-MM-DD>` and send only on SEND; published addresses are always fine. The person source
+   date is the person's "confirmed" date from `{jsa} people list`, or another dated public source naming them at the
+   company; a search result has no date and never counts. In Gmail type To,
    Subject and Body, read all three back with JavaScript before sending (a subject once landed in the body), then click
    Send by element. One email per person, no CC. Pace: about {emails} a day in all (never over today's
    limit, see RUN SAFETY), no more than 10 in any 10 minutes.
    About 10 minutes after each group of 10, search Gmail for bounces (from:mailer-daemon OR "Address not found" OR
    undeliverable OR "no longer with"). Stop for the day if more than {bounce:g}% of today's emails bounce or Gmail shows
-   any limit, warning or verification page. On a bounce, try one other format only if email_check says SEND, else the
+   any limit, warning or verification page. On a bounce, if the person is in `{jsa} people list`, run `{jsa} people
+   mark-bounced <profile link> --note "<address>"`. Try one other format only if email_check says SEND, else the
    company's published recruiting inbox; never the same stale name.""",
                  "Draft each email (To, Subject, Body)")
     nudges = _act(standing, "follow_up_email", *outreach.nudge_send(jsa, sender))
@@ -209,8 +212,8 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
 8. LinkedIn, before email: every submitted role ends the run Saved on LinkedIn (search company + exact title, click
    Save) and in the jobs tracker's Applied stage (https://www.linkedin.com/jobs-tracker/ : Saved, "...", Change stage,
    Applied). Then for every submitted role find TWO people: the hiring manager (head of the team the role sits in, the
-   future boss) and a recruiter at the company (the job poster if a recruiter posted it). Look at "Meet the hiring
-   team" first, then a light people search.{outreach_variant} {linkedin} If the visit limit is reached, list the rest under
+   future boss) and a recruiter at the company (the job poster if a recruiter posted it).
+   {people.find_team(jsa)}{outreach_variant} {linkedin} If the visit limit is reached, list the rest under
    "Outreach to send" for the next run.
 9. Email the same two people for each submitted role, each their own email: recruiter, a quick call or to be moved
    forward; manager, why their team plus one headline number, asking for 15 minutes. Subject "<Role> - {u["name"]}".

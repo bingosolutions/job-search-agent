@@ -251,11 +251,12 @@ def cmd_followups(args):
 
 
 def cmd_nudges(args):
-    from . import outreach
+    from . import outreach, people
     user = paths.resolve_user(args.user)
     prof = _load_profile(user)
     rows = outreach.read_rows(paths.user_dir(user) / "outreach.csv")
-    _out(outreach.nudges_due(rows, _tracker(user, prof).rows, prof))
+    gone = people.gone(outreach.read_rows(paths.user_dir(user) / "people.csv"))
+    _out(outreach.nudges_due(rows, _tracker(user, prof).rows, prof, gone=gone))
 
 
 def cmd_thanks(args):
@@ -817,8 +818,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--out", help="for page: default <data dir>/questions.html")
     s.set_defaults(fn=cmd_questions)
 
-    from . import safety
+    from . import people, safety
     safety.add_commands(add)
+    people.add_commands(add)
     return p
 
 

@@ -224,7 +224,8 @@ def routine_rules(jsa: str, data: str, emails: int, dry_run: bool) -> str:
 - Keep every draft, PDF and the report in {data}/dry-run/, so a real run never treats a role as already prepared.
   Make the report's first line "# DRY RUN".
 - Change nothing outside {data}/dry-run/ (apart from the history line `discover` writes and `jsa page`): no `track add` or `track
-  update`, no run log, mailbox log or email-format changes, no edits to email-queue.csv, outreach.csv, answers.md or
+  update`, no run log, mailbox log or email-format changes, no `people add`, `confirm` or `mark-*` (list them in the report
+  instead; `people queries` and `people list` are fine), no edits to email-queue.csv, outreach.csv, answers.md or
   the profile (list new competitors in the report).
 - Run `{jsa} runlog unfinished` and `{jsa} mailbox limit` and list their results in the report. Use
   `{jsa} formats get <domain>` as a real run would."""
