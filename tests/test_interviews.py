@@ -180,3 +180,105 @@ def test_offers_compare_flags_floor_commute_arrangement_and_deadline(home, capsy
     assert "| Base + bonus | 53,000 | 51,700 |" in md
     run_cli("--user", uid, "offers", "compare")
     assert "# Offer comparison" in capsys.readouterr().out
+
+
+# ---- J6: calendar audit for self-booked interviews ----
+
+AV = {"timezone": "America/Chicago", "windows": [{"start": "09:00", "end": "12:00"}],
+      "buffer_minutes": {"interviews": 30, "work": 15}, "blocked_dates": ["2026-03-04", "2026-03-10..2026-03-11"]}
+NOW = dt.datetime(2026, 3, 1, 8, 0, tzinfo=CHI)  # a Sunday
+
+
+def _at(day, hm):
+    return dt.datetime.fromisoformat(f"2026-03-{day:02d}T{hm}:00-06:00")
+
+
+def test_slot_check_applies_windows_blocked_dates_overlaps_and_buffers():
+    busy = I.busy_events([
+        {"start": "2026-03-02T09:00:00-06:00", "end": "2026-03-02T09:45:00-06:00", "kind": "other"},
+        {"start": "2026-03-02T10:30:00-06:00", "end": "2026-03-02T11:00:00-06:00", "kind": "interview"},
+        {"start": "2026-03-03T10:45:00-06:00", "end": "2026-03-03T11:00:00-06:00", "kind": "work"},
+        {"date": "2026-03-05", "kind": "other"},
+    ])
+    def problems(day, hm):
+        return I.slot_problems(_at(day, hm), 30, AV, CHI, busy, NOW)
+    assert problems(2, "09:30") == ["other event 09:00-09:45"]               # plain overlap, no buffer
+    assert "interview event 10:30-11:00 (within 30 minutes)" in problems(2, "11:15")[0]
+    assert problems(2, "11:30") == []                                           # 30 minutes after the interview
+    assert problems(3, "10:00") == [] and problems(3, "10:15")                  # work buffer is 15
+    assert problems(4, "09:00") == ["on a blocked date"] and problems(11, "09:00") == ["on a blocked date"]
+    assert problems(5, "09:00") == ["other event all day"]
+    assert problems(2, "11:45") == ["outside the availability windows"]       # ends after 12:00
+    assert problems(7, "09:00") == ["outside the availability windows"]       # Saturday
+    assert I.slot_problems(_at(1, "09:00"), 30, AV, CHI, [], NOW, notice_hours=12)[0].startswith("less than 12")
+
+
+def test_pick_slot_takes_the_earliest_that_passes_and_reports_the_rest():
+    busy = I.busy_events([{"start": "2026-03-02T09:00:00-06:00", "end": "2026-03-02T10:00:00-06:00", "kind": "work"}])
+    offered = [_at(3, "09:00"), _at(2, "09:30"), _at(2, "10:30")]
+    slot, checked = I.pick_slot(offered, 30, AV, CHI, busy, NOW)
+    assert slot == _at(2, "10:30") and checked[_at(2, "09:30")]
+    assert I.pick_slot([_at(4, "09:00")], 30, AV, CHI, busy, NOW)[0] is None
+
+
+def test_slots_before_a_deadline_stop_a_block_short_of_it():
+    starts = I.slots_before(_at(2, "10:00"), AV, CHI, NOW, 30)
+    assert [t.strftime("%d %H:%M") for t in starts] == ["02 09:00", "02 09:30"]
+
+
+def test_slot_check_needs_offsets_and_known_kinds():
+    with pytest.raises(ValueError, match="offset"):
+        I.aware("2026-03-02T09:00", "Offered time")
+    with pytest.raises(ValueError, match="kind"):
+        I.busy_events([{"date": "2026-03-02", "kind": "party"}])
+
+
+def test_slot_check_cli(home, tmp_path, capsys):
+    uid = install_example("new-grad-marketing")
+    soon = (dt.datetime.now(CHI) + dt.timedelta(days=2)).replace(hour=9, minute=0, second=0, microsecond=0)
+    while soon.weekday() > 4:
+        soon += dt.timedelta(days=1)
+    _edit(uid, lambda p: p["user"]["availability"].update({"timezone": "America/Chicago", "windows": AV["windows"]}))
+    busy = tmp_path / "busy.json"
+    busy.write_text(json.dumps([{"start": soon.isoformat(), "end": (soon + dt.timedelta(hours=1)).isoformat(),
+                                 "kind": "work"}]))
+    later = soon + dt.timedelta(hours=2)
+    run_cli("--user", uid, "slot-check", "--busy", str(busy), "--offered", soon.isoformat(), later.isoformat())
+    assert capsys.readouterr().out.splitlines()[0] == later.isoformat()
+    with pytest.raises(SystemExit, match="book nothing"):
+        run_cli("--user", uid, "slot-check", "--busy", str(busy), "--offered", soon.isoformat())
+    with pytest.raises(SystemExit, match="either"):
+        run_cli("--user", uid, "slot-check")
+
+
+def _booking(p, calendar="google_calendar", write=True):
+    p["user"]["availability"].update({"timezone": "America/Chicago", "windows": AV["windows"], "calendars": [
+        {"name": "Home", "kind": "personal", "write": write}, {"name": "Office", "kind": "work"}]})
+    p["automation"].setdefault("integrations", {})["calendar"] = calendar
+    p["automation"]["morning_routine"] = {"interview_booking": "auto"}
+
+
+def test_interview_booking_auto_needs_a_calendar_and_one_write_calendar(home):
+    uid = install_example("new-grad-marketing")
+    assert P.validate(_edit(uid, _booking)) == []
+    assert any("integrations.calendar" in e for e in P.validate(_edit(uid, lambda p: _booking(p, "none"))))
+    assert any("write: true" in e for e in P.validate(_edit(uid, lambda p: _booking(p, write=False))))
+
+
+def test_morning_routine_books_from_a_scheduling_link_when_auto(home):
+    uid = install_example("new-grad-marketing")
+    ask = render("morning-routine", uid)
+    _edit(uid, _booking)
+    text = render("morning-routine", uid)
+    flat = " ".join(text.split())
+    assert "never open, read or write a calendar" not in text and "never open, read or write a calendar" in ask
+    assert "Phenom, Microsoft Bookings, Ashby, Lever, GoodTime, Calendly, Rippling" in flat
+    assert "Read the calendars Home, Office" in flat and "slot-check --busy <file>" in flat
+    assert "30 minutes clear of other interviews and 30 minutes clear of work appointments" in flat
+    assert 'Only after the confirmation page or email: add an event to the "Home" calendar' in flat
+    assert "alerts 30 and 10 minutes before" in flat and "meeting ID and passcode, the reschedule link" in flat
+    assert "--length 30 --before <deadline ISO>" in flat and "all-day event on the deadline's day" in flat
+    assert "book nothing, and list it under \"Needs you first\"" in flat and "Never guess" in flat
+    assert '"Interviews booked"' in flat and "except a scheduling link as below" in flat
+    dry = render("morning-routine", uid, dry_run=True)
+    assert "slot-check" not in dry and "never open, read or write a calendar" in dry

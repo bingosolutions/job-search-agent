@@ -103,7 +103,7 @@ This is a map, not a script. Ask what this person needs, in this order, and skip
 - **Demographic and EEO questions:** decline (default), ask each time, or use stored answers.
 - **Follow-up cadence:** days after applying, days after an interview, the maximum number of follow-ups.
 - **Interview prep depth** (brief, standard, deep), plus extras like a salary benchmark, commute check, or cost-of-living comparison.
-- **Interview times:** the weekday hours they can usually take a call or interview, and their time zone. These go in `user.availability.windows` and `user.availability.timezone`; the agent offers only these times and never reads a calendar.
+- **Interview times:** the weekday hours they can usually take a call or interview, and their time zone. These go in `user.availability.windows` and `user.availability.timezone`; the agent offers only these times and never reads a calendar. Then ask whether the morning routine may book interviews itself from a company's scheduling link (`automation.morning_routine.interview_booking: auto`, default `ask`). If yes: which calendars to check for conflicts and which are work calendars (`user.availability.calendars`), the one personal calendar new events go to (`write: true`), the minutes to keep clear around other interviews and work appointments (`buffer_minutes`), and dates never to book (`blocked_dates`).
 
 ## G. Permissions and automation
 - **Browser tools.** If available, may the agent prefill application forms?

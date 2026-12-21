@@ -528,6 +528,34 @@ def cmd_slots(args):
         print(interviews.format_slot(t, args.length))
 
 
+def cmd_slot_check(args):
+    import datetime as dt
+    from . import interviews
+    user = paths.resolve_user(args.user)
+    av = _load_profile(user)["user"].get("availability", {})
+    if not av.get("windows"):
+        raise SystemExit("No user.availability.windows in the profile: book nothing and ask the user.")
+    if bool(args.offered) == bool(args.before):
+        raise SystemExit("Give either --offered times or --before a deadline.")
+    try:
+        tz = interviews.zone(av.get("timezone"))
+        now = dt.datetime.now(tz)
+        busy = interviews.busy_events(json.loads(Path(args.busy).read_text(encoding="utf-8")) if args.busy else [])
+        if args.before:
+            offered = interviews.slots_before(interviews.aware(args.before, "Deadline"), av, tz, now, args.length)
+        else:
+            offered = [interviews.aware(t, "Offered time") for t in args.offered]
+        slot, checked = interviews.pick_slot(offered, args.length, av, tz, busy, now, args.notice_hours)
+    except (ValueError, OSError, json.JSONDecodeError) as e:
+        raise SystemExit(str(e))
+    if slot is None:
+        lines = [f"- {interviews.format_slot(t.astimezone(tz), args.length)}: {'; '.join(p)}"
+                 for t, p in checked.items()] if args.offered else []
+        raise SystemExit("\n".join(["No time passes the calendar check: book nothing and ask the user.", *lines]))
+    print(slot.isoformat())
+    print(interviews.format_slot(slot.astimezone(tz), args.length))
+
+
 def cmd_offers(args):
     from . import interviews
     user = paths.resolve_user(args.user)
@@ -786,6 +814,15 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--length", type=int, default=30, help="minutes")
     s.add_argument("--notice-hours", type=float, default=12, help="earliest slot this many hours from now")
     s.set_defaults(fn=cmd_slots)
+
+    s = add("slot-check", help="earliest offered interview time that passes the calendar audit")
+    s.add_argument("--offered", nargs="+", help="offered start times, ISO with their UTC offset")
+    s.add_argument("--before", help="deadline (ISO with offset): pick the earliest work block before it")
+    s.add_argument("--busy", help="JSON list of calendar events: {start, end, kind} or {date, kind}; "
+                                  "kind is interview, work or other")
+    s.add_argument("--length", type=int, default=30, help="minutes")
+    s.add_argument("--notice-hours", type=float, default=12, help="earliest slot this many hours from now")
+    s.set_defaults(fn=cmd_slot_check)
 
     s = add("offers", help="offers: add/list/compare")
     s.add_argument("action", choices=["add", "list", "compare"])
