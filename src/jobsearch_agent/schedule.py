@@ -188,9 +188,10 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
     draft_reply = (f"`{jsa} slots` and draft a reply offering those times (if it finds none, a reply asking for "
                    "theirs). Never send the\n   reply")
     yes_next = (f"""Then, when the company's own email in that role's thread has a
-   self-scheduling link (Phenom, Microsoft Bookings, Ashby, Lever, GoodTime, Calendly, Rippling or the like), book it:
-   - Skip it if the tracker note or the "{write_cal}" calendar already has that round booked: the same email turns
-     up on later runs.
+   self-scheduling link (Phenom, Microsoft Bookings, Ashby, Lever, GoodTime, Calendly, Rippling or the like), book it.
+   A paused run books nothing: it lists the link under "Needs you first", like any other Send.
+   - Skip it if that round is already booked: a tracker note, an event in "{write_cal}", the scheduler's
+     confirmation email, the run log, or a page that shows the booking. The same email turns up on later runs.
    - Open the link in its own tab (the one email link you may open). Read every offered time and the time zone the
      page shows. Read the calendars {_list([c["name"] for c in av.get("calendars", [])])} with the calendar connector
      for those days, and save the busy events as JSON: [{{"start": "<ISO with offset>", "end": "...", "kind":
@@ -199,7 +200,9 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
    - Run `{jsa} slot-check --busy <file> --length <minutes> --offered <ISO time> ...`. It prints the earliest time
      inside the availability windows, not on a blocked date, with no overlap, {buffers["interviews"]} minutes clear of
      other interviews and {buffers["work"]} minutes clear of work appointments. Book exactly that time, entering only
-     {name}'s name, email and phone from the profile.
+     {name}'s name, email and phone from the profile. Log it like a form: `{jsa} runlog add <tracker id> --kind role
+     --step "book <round>"` when you open the link, `--status filled` right before the final click, `--status
+     submitted` after the confirmation.
    - Only after the confirmation page or email: add an event to the "{write_cal}" calendar, titled "<Round>: <Role>,
      <Company>", with alerts 30 and 10 minutes before, and in its notes the role, the round, the interviewer's name,
      title and contact, the join link with meeting ID and passcode, the reschedule link, anything they asked to have
@@ -207,7 +210,8 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
      'Interview booked: <round>, <date time zone>'`, and list it under "Interviews booked".
    - A deadline that needs {name} but is not a call (a recorded video screen, an assessment): run `{jsa} slot-check
      --busy <file> --length 30 --before <deadline ISO>` and add a 30-minute block at the time it prints, plus an
-     all-day event on the deadline's day, both in "{write_cal}" with the link and what is due.
+     all-day event on the deadline's day, both in "{write_cal}" with the link and what is due. Skip a deadline that
+     already has its all-day event there.
    - The link has expired, slot-check passes no time, the times or their time zone can't be read, or the page asks
      for a sign-in, an account, a captcha or anything beyond name, email, phone and the time: book nothing, and list
      it under "Needs you first" with the link and the reason. Never guess.

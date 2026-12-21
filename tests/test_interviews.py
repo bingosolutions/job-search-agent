@@ -280,5 +280,8 @@ def test_morning_routine_books_from_a_scheduling_link_when_auto(home):
     assert "--length 30 --before <deadline ISO>" in flat and "all-day event on the deadline's day" in flat
     assert "book nothing, and list it under \"Needs you first\"" in flat and "Never guess" in flat
     assert '"Interviews booked"' in flat and "except a scheduling link as below" in flat
+    assert "A paused run books nothing" in flat and '--step "book <round>"' in flat
+    assert "the scheduler's confirmation email, the run log" in flat
+    assert "Skip a deadline that already has its all-day event there" in flat
     dry = render("morning-routine", uid, dry_run=True)
     assert "slot-check" not in dry and "never open, read or write a calendar" in dry
