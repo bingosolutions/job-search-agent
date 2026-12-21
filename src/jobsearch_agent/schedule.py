@@ -200,9 +200,10 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
    - Run `{jsa} slot-check --busy <file> --length <minutes> --offered <ISO time> ...`. It prints the earliest time
      inside the availability windows, not on a blocked date, with no overlap, {buffers["interviews"]} minutes clear of
      other interviews and {buffers["work"]} minutes clear of work appointments. Book exactly that time, entering only
-     {name}'s name, email and phone from the profile. Log it like a form: `{jsa} runlog add <tracker id> --kind role
-     --step "book <round>"` when you open the link, `--status filled` right before the final click, `--status
-     submitted` after the confirmation.
+     {name}'s name, email and phone from the profile. Log it under its own item, never the role's own (that one is
+     already submitted): `{jsa} runlog add "<tracker id> book <round>" --kind role --step book` when you open the
+     link, then `{jsa} runlog update "<tracker id> book <round>" --kind role --status filled` right before the final
+     click and `--status submitted` after the confirmation.
    - Only after the confirmation page or email: add an event to the "{write_cal}" calendar, titled "<Round>: <Role>,
      <Company>", with alerts 30 and 10 minutes before, and in its notes the role, the round, the interviewer's name,
      title and contact, the join link with meeting ID and passcode, the reschedule link, anything they asked to have

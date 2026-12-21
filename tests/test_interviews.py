@@ -280,8 +280,16 @@ def test_morning_routine_books_from_a_scheduling_link_when_auto(home):
     assert "--length 30 --before <deadline ISO>" in flat and "all-day event on the deadline's day" in flat
     assert "book nothing, and list it under \"Needs you first\"" in flat and "Never guess" in flat
     assert '"Interviews booked"' in flat and "except a scheduling link as below" in flat
-    assert "A paused run books nothing" in flat and '--step "book <round>"' in flat
+    assert "A paused run books nothing" in flat and 'runlog add "<tracker id> book <round>" --kind role' in flat
     assert "the scheduler's confirmation email, the run log" in flat
     assert "Skip a deadline that already has its all-day event there" in flat
     dry = render("morning-routine", uid, dry_run=True)
     assert "slot-check" not in dry and "never open, read or write a calendar" in dry
+
+
+def test_a_booking_has_its_own_run_log_item_after_the_application(home):
+    from jobsearch_agent import safety
+    udir = paths.user_dir(install_example("new-grad-marketing"))
+    safety.log_run(udir, "role", "42", "submitted", new=True)
+    safety.log_run(udir, "role", "42 book phone screen", "started", new=True)
+    assert safety.log_run(udir, "role", "42 book phone screen", "filled")["status"] == "filled"
