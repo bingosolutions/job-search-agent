@@ -36,7 +36,7 @@ Task names describe the job, not the cadence. Any task can be scheduled at any i
 
 | Option | Default | What it does |
 |---|---|---|
-| `applications_per_day` | 10 | Submitted applications to aim for, up to 50. Above 10 the run works in batches of 10 (search, draft, submit, log, then the next batch), appends each batch to the report so a cut-off run still leaves a true report, prefers forms that need no account, lists account-only sites under "Sign in to apply" (top target companies are still prepared), keeps a base resume per role family, and says at the top of the report what stopped it short of the target. |
+| `applications_per_day` | 10 | Submitted applications to aim for, up to 100. The LinkedIn limits below stay as they are at any target, so a high target leans on forms that need no account. Above 10 the run works in batches of 10 (search, draft, submit, log, then the next batch), appends each batch to the report so a cut-off run still leaves a true report, prefers forms that need no account, lists account-only sites under "Sign in to apply" (top target companies are still prepared), keeps a base resume per role family, and says at the top of the report what stopped it short of the target. |
 | `emails_per_day`, `bounce_stop_percent` | 35, 10 | Outreach email limits; see [safety.md](safety.md). |
 | `linkedin_profile_visits` | 10 | Profile visits a run. |
 | `linkedin_invites_per_run` | 20 | Connection requests a run. Roles past the cap get their person and note drafted and logged as held; `jsa to-send` lists them, oldest first, for the next run, and drops each after 14 days, a sent note or an answer from the company. |

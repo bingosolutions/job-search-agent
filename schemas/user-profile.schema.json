@@ -402,7 +402,7 @@
         "morning_routine": {
           "type": "object", "additionalProperties": false,
           "properties": {
-            "applications_per_day": {"type": "integer", "minimum": 1, "maximum": 50, "description": "Submitted applications to aim for each run. Above 10 the routine works in batches of 10 and skips account-only sites."},
+            "applications_per_day": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Submitted applications to aim for each run. Above 10 the routine works in batches of 10 and skips account-only sites."},
             "emails_per_day": {"type": "integer", "minimum": 0, "maximum": 50},
             "linkedin_profile_visits": {"type": "integer", "minimum": 0, "maximum": 20},
             "linkedin_invites_per_run": {"type": "integer", "minimum": 0, "maximum": 25, "description": "Most connection requests a run. Roles it leaves out wait in `jsa to-send`. Default 20."},

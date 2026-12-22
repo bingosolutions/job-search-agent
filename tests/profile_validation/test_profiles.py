@@ -54,10 +54,10 @@ def _routine(**options):
 
 
 def test_morning_routine_options_are_checked():
-    assert P.validate(_routine(applications_per_day=50, cold_email=False, unknown_product="omit",
+    assert P.validate(_routine(applications_per_day=100, cold_email=False, unknown_product="omit",
                                outreach_contacts="recruiter_first", linkedin_invites_per_run=20,
                                skip_video_applications=True)) == []
-    for bad in ({"applications_per_day": 51}, {"cold_email": "no"}, {"unknown_product": "deny"},
+    for bad in ({"applications_per_day": 101}, {"applications_per_day": 0}, {"cold_email": "no"}, {"unknown_product": "deny"},
                 {"skip_video_applications": "yes"},
                 {"outreach_contacts": "executives"}, {"linkedin_invites_per_run": 26}):
         assert P.validate(_routine(**bad)), bad
@@ -67,11 +67,12 @@ def test_summary_shows_the_morning_routine_options():
     text = P.summary_markdown(_routine(sender_email="a@example.com"))
     assert "10 applications a day; 35 emails a day, stopping at 10% bounces; 10 LinkedIn profile visits and 20" in text
     assert "Morning routine outreach: the hiring manager and a recruiter for each role" in text
-    text = P.summary_markdown(_routine(applications_per_day=50, cold_email=False, unknown_product="omit",
+    text = P.summary_markdown(_routine(applications_per_day=100, cold_email=False, unknown_product="omit",
                                        outreach_contacts="recruiter_first"))
-    assert "50 applications a day; no cold email (email_outreach is not used; follow_up_email only to verified" in text
+    assert "100 applications a day; no cold email (email_outreach is not used; follow_up_email only to verified" in text
     assert "needs a video" not in text
     assert "Morning routine outreach: one person per role, recruiter first" in text
+    assert "10 LinkedIn profile visits and 20 connection requests a run" in text  # unchanged by the target
     assert "Outreach follow-ups: every 10 days with no reply, at most 1, LinkedIn first" in text  # base(): 10 and 1
     text = P.summary_markdown(_routine(skip_video_applications=True))
     assert "Skips any role whose application needs a video of you" in text

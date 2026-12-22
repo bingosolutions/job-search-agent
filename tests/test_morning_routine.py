@@ -149,6 +149,10 @@ def test_a_target_above_ten_is_worked_in_batches(home):
     assert 'At any other company do not prepare an account-walled role: list it in one line under "Sign in to apply"' in text
     assert "base resume for its role family" in text and "/materials/base-resumes/" in text
     assert "one table row per role" in text and "when it is under 50, what stopped the run" in text
+    text = _render_with(uid, applications_per_day=100)
+    assert "target is 100 submitted applications. Work in batches of 10" in text
+    assert "when it is under 100, what stopped the run" in text
+    assert "at most 10 profile visits and 20 connection requests a run" in text  # LinkedIn limits stay put
     dry = _render_with(uid, dry_run=True, applications_per_day=50)
     assert "/dry-run/base-resumes/" in dry and "status held" not in dry and "the run log and outreach.csv" not in dry
     assert 'below the "# DRY RUN" line' in dry
