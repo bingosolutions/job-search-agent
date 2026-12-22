@@ -165,9 +165,9 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
    company's published recruiting inbox; never the same stale name.""",
                  "Draft each email (To, Subject, Body)")
     ns = outreach.nudge_send(jsa, sender, cold)
-    nudges = (f"""{ns["intro"]}
+    nudges = f"""{ns["intro"]}
    LinkedIn items: {_act(standing, "linkedin_outreach", *ns["linkedin"])}
-   Email items: {_act(standing, "follow_up_email", *ns["email"])}""")
+   Email items: {_act(standing, "follow_up_email", *ns["email"])}"""
     referral = _act(standing, "referral_ask", *outreach.referral_send(jsa))
     queue = _act(standing, "rejection_thank_you", *outreach.thanks_queue(jsa, name, sender, cold))
     held = _act(standing, "linkedin_outreach", *outreach.held_notes(jsa))
@@ -236,7 +236,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
         """
    - "Sign in to apply": each account-walled role that was not prepared, one line each.""") if volume else
         ("", "", "with confirmation", ""))
-    follow_ups = ('"Follow-ups" (who got one, by which channel, and how many wait on an accepted invite)')
+    follow_ups = '"Follow-ups" (who got one, by which channel, and how many wait on an accepted invite)'
     outreach_sections = (f'"Essay answers I wrote", "LinkedIn", "Outreach sent", {follow_ups}, "Held", "Bounced", queue counts left.'
                          if cold else
                          f'"Essay answers I wrote", "LinkedIn", "Outreach sent", {follow_ups}. No other email section unless an '

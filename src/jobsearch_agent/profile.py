@@ -282,7 +282,8 @@ def summary_markdown(prof: dict) -> str:
     out += quality.summary_lines(prof)
     fu = ap.get("followup", {})
     out.append(f"- Follow up {fu.get('days_after_apply', 7)} days after applying, at most {fu.get('max_followups', 2)} times")
-    every, most = fu.get("nudge_interval_days", fu.get("days_after_apply", 7)), fu.get("max_nudges", fu.get("max_followups", 2))
+    from .outreach import nudge_settings
+    every, most = nudge_settings(prof)
     out.append(f"- Outreach follow-ups: every {every} days with no reply, at most {most}, LinkedIn first; "
                "email only to a verified address")
     out.append("")
