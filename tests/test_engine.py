@@ -289,6 +289,9 @@ def test_summary_lists_facts_for_confirmation():
     ("Send video responses to customer questions.", False),
     ("Record a video walkthrough for each product launch.", False),
     ("Upload a short video with your application.", True),
+    ("Please submit a video introduction.", True),
+    ("Produce video introductions for new listings.", False),
+    ("Edit video resumes for our candidates.", False),
 ])
 def test_skip_video_applications_excludes_roles_that_need_a_video(description, video):
     from jobsearch_agent.evaluate import needs_video

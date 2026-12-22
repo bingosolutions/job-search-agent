@@ -64,6 +64,12 @@ def test_no_nudge_unless_the_role_is_still_applied_or_once_max_is_zero(channel):
         assert _due(rows, [{"company": "Acme Inc.", "role": "Analyst", "status": status}]) == [], status
     assert _due(rows, []) == []  # no tracker row: fail closed
     assert _due(rows, APPLIED + [{"company": "Acme", "role": "Analyst", "status": "closed"}]) == []
+    assert _due(rows, APPLIED)[0]["matched"] == "role"
+    # The role spelled differently: the applied row at the company counts, unless a role there has stopped.
+    [d] = _due(rows, [{"company": "Acme", "role": "Senior Analyst (Remote)", "status": "applied"}])
+    assert d["matched"] == "company"
+    assert _due(rows, [{"company": "Acme", "role": "Senior Analyst", "status": "applied"},
+                       {"company": "Acme", "role": "Designer", "status": "closed"}]) == []
     assert len(_due(rows, APPLIED + [{"company": "Acme", "role": "Designer", "status": "closed"}])) == 1
     never = {"application": {"followup": {"days_after_apply": 7, "max_followups": 0}}}
     assert _due(rows, prof=never) == []
@@ -253,6 +259,7 @@ def test_morning_routine_outreach_steps(home):
     text = render("morning-routine", uid)
     assert "5b. Referrals, before applying" in text and "Draft each referral ask" in text
     assert "Draft each LinkedIn follow-up message" in text and "Draft each email follow-up" in text
+    assert "log it as replied" not in text  # only approved sends write to outreach.csv
     assert "list each approved row to send" in text
     assert "Never run `thanks add` or `thanks approve`" in text
 
@@ -269,7 +276,7 @@ def test_morning_routine_outreach_steps(home):
     assert "counts toward the day's email limit" in flat and "never email a guessed or pattern-built address" in flat
     assert "If the invite is still pending, send nothing, never InMail" in flat
     assert "older than 21 days once" in flat and 'status nudge and "follow-up <n> of <max>"' in flat
-    assert "Draft each LinkedIn follow-up" not in flat and "Draft each email follow-up" not in flat
+    assert "Draft each LinkedIn follow-up" not in flat and 'matched "company" means' in flat and "Draft each email follow-up" not in flat
     assert '"Follow-ups" (who got one, by which channel' in flat
     assert "Send each referral ask as a LinkedIn message" in text
     assert "exactly as written" in text and "new email to the address from jordan@example.com" in text

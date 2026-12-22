@@ -165,7 +165,7 @@ def test_cold_email_off_leaves_linkedin_and_in_thread_replies(home):
     assert "9. Email the same two people" in on and "10b. Follow-ups" in on and "email-queue.csv" in on
     for dry_run in (False, True):
         text = _render_with(uid, dry_run=dry_run, cold_email=False)
-        for gone in ("9. Email", "email_check", "email-queue", "formats", "mailbox limit",
+        for gone in ("9. Email", "email_check", "email-queue", "formats", "Run it again before step 9",
                      "Draft each email (", '"Bounced"', "within what is left of the day's email limit"):
             assert gone not in text, gone
         # Follow-ups still run: LinkedIn, and email to verified addresses only.
@@ -176,6 +176,7 @@ def test_cold_email_off_leaves_linkedin_and_in_thread_replies(home):
     assert "Stop email at any limit, warning or verification page; after each, `" in text
     assert "nudges` lists with channel email (its address is verified" in text
     assert "search Gmail for a bounce of it; on one, log the row bounced" in text
+    assert "mailbox limit` and send at most its remaining_today" in text and "counts toward `" in text
     assert "no daily email limit holds it back; the pause switch does" in text
     assert "reply once in the same thread only" in text and "mailbox record --sent 1 --bounced 0" in text
     assert "email rows as a reply in the existing thread" in text and "new email to the address" not in text

@@ -236,7 +236,7 @@ def routine_rules(jsa: str, data: str, emails: int, dry_run: bool, cold_email: b
   today, in place of {emails}, resumed emails included; 0 means no more email today: draft the rest and put its
   reason in the report. Run it again before step 9.""" if cold_email else f"""- Email: this run sends no outreach email or any other new email, whatever the standing approvals say, apart from
   a follow-up to an item `{jsa} nudges` lists with channel email (its address is verified: published online, or the
-  person wrote first); it never researches an address or an email format. The only other emails are replies inside
+  person wrote first), which counts toward `{jsa} mailbox limit`; it never researches an address or an email format. The only other emails are replies inside
   an existing thread (the thank-you to a no in step 10, a thank-you queue row). Such a reply goes to an address that wrote first, so no
   daily email limit holds it back; the pause switch does, and so does any limit, warning or verification page the
   mail provider shows: stop email there for the day."""

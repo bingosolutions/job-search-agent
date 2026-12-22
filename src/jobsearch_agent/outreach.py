@@ -131,7 +131,15 @@ def nudges_due(outreach: list[dict], tracker_rows: list[dict], prof: dict, today
             continue
         first = sends[dates.index(min(dates))]
         role = norm_title(first.get("role"))
-        if role_matches(stopped_roles, company, role) or not role_matches(applied_roles, company, role):
+        if role_matches(stopped_roles, company, role):
+            continue
+        # The outreach row may spell the role differently from the tracker ("Sr." for "Senior"): an applied row at
+        # the company still counts when no row there has stopped, and the entry says so.
+        if role_matches(applied_roles, company, role):
+            matched = "role"
+        elif any(c == company for c, _ in applied_roles) and not any(c == company for c, _ in stopped_roles):
+            matched = "company"
+        else:
             continue
         if off_limits(prof, first.get("company", ""), first.get("person", "")):
             continue
@@ -152,7 +160,8 @@ def nudges_due(outreach: list[dict], tracker_rows: list[dict], prof: dict, today
             channel, verified = "email", flags[address.strip().lower()]
         due.append({"channel": channel, "company": first.get("company", ""), "role": first.get("role", ""),
                     "person": first.get("person", ""), "title": first.get("title", ""), "address": address,
-                    "verified": verified, "first_sent": min(dates).isoformat(), "last_sent": max(dates).isoformat(),
+                    "verified": verified, "matched": matched,
+                    "first_sent": min(dates).isoformat(), "last_sent": max(dates).isoformat(),
                     "nudge": f"{nudged + 1} of {cap}"})
     return sorted(due, key=lambda d: d["last_sent"])
 
@@ -304,15 +313,18 @@ def nudge_send(jsa: str, sender: str, cold_email: bool = True) -> dict[str, tupl
     still_there = f"""first check they still work there: if `{jsa} people list --company "<Company>"` has them, open
    their profile link (one profile visit, within the day's visit limit). If its current position is elsewhere, run
    `{jsa} people mark-left <link>` and skip them; if the visit limit is reached or the profile can't be read, go on."""
-    log = """Log each one as a new outreach.csv row on the same channel with status nudge and "follow-up <n> of <max>"
+    log = """A thread with a reply: log it as replied. Log each follow-up as a new outreach.csv row on the same channel with status nudge and "follow-up <n> of <max>"
    (the item's nudge) in notes. After the last one, never write to that person again."""
     limit = ("Each nudge counts toward the day's email limit." if cold_email else
-             f"Stop email at any limit, warning or verification page; after each, `{jsa} mailbox record --sent 1 --bounced 0`. "
-             "About 10 minutes later search Gmail for a bounce of it; on one, log the row bounced so it is never emailed again.")
+             f"Before the first one run `{jsa} mailbox limit` and send at most its remaining_today (none at 0, which also "
+             "covers a 7-day bounce rate over the stop). Stop email at any limit, warning or verification page; after each, "
+             f"`{jsa} mailbox record --sent 1 --bounced 0`. About 10 minutes later search Gmail for a bounce of it; on one, "
+             f"log the row bounced so it is never emailed again and run `{jsa} mailbox record --sent 0 --bounced 1`.")
     return {
-        "intro": f"""Run `{jsa} nudges`. Each item has its channel (linkedin or email) and its nudge ("1 of 2"). For each,
-   {still_there} Read the existing thread first: if there is any reply, send nothing and log it as replied. Never
-   follow up with a company that said no.""",
+        "intro": f"""Run `{jsa} nudges`. Each item has its channel (linkedin or email) and its nudge ("1 of 2"); matched
+   "company" means its outreach role is spelled differently from the applied tracker row, so check it is that role. For each,
+   {still_there} Read the existing thread first: if there is any reply, send nothing. Never follow up with a
+   company that said no.""",
         "linkedin": (
             f"""If the person has accepted the connection request (1st-degree now), send a message in the existing
    thread: 2-3 sentences, still interested in the role, one headline number, a simple ask (a quick call, or who to
