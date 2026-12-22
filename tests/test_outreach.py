@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from conftest import install_example, run_cli
+from conftest import install_example, run_cli, track_applied
 from jobsearch_agent import outreach as O, paths, profile as P
 from jobsearch_agent.schedule import render
 
@@ -13,12 +13,16 @@ PROF = {"application": {"followup": {"days_after_apply": 7, "max_followups": 2},
                         "people_to_avoid": ["Pat Doe"]}}
 
 
-def _row(date, status, person="Riley Stone", company="Acme", channel="email", role="Analyst"):
+APPLIED = [{"company": "Acme", "role": "Analyst", "status": "applied"}]
+
+
+def _row(date, status, person="Riley Stone", company="Acme", channel="email", role="Analyst", verified="published"):
+    link = "https://www.linkedin.com/in/riley" if channel == "linkedin" else "riley@acme.example"
     return {"date": date, "company": company, "role": role, "person": person, "title": "Recruiter",
-            "channel": channel, "address or link": "riley@acme.example", "status": status, "notes": ""}
+            "channel": channel, "address or link": link, "status": status, "notes": "", "verified": verified}
 
 
-def _due(rows, tracker_rows=(), prof=PROF):
+def _due(rows, tracker_rows=tuple(APPLIED), prof=PROF):
     return O.nudges_due(rows, list(tracker_rows), prof, TODAY)
 
 
@@ -41,7 +45,11 @@ def test_nudge_due_after_n_days_counts_from_the_last_send():
     [_row("2026-03-01", "sent"), _row("2026-03-05", "Replied?")],  # unknown status: fail closed
     [_row("03/01/2026", "sent")],  # unreadable date: fail closed
     [_row("2026-03-01", "held")],  # never went out
-    [_row("2026-03-01", "sent", channel="linkedin")],  # nudges are email only
+    [_row("2026-03-01", "sent", verified="")],  # a guessed address: never an email nudge
+    [_row("2026-03-01", "sent", verified="guessed")],
+    [_row("2026-03-01", "held", channel="linkedin")],  # the invite never went out
+    [_row("2026-03-01", "sent", channel="linkedin"), _row("2026-03-08", "nudge", channel="linkedin"),
+     _row("2026-03-12", "nudge", channel="email")],  # the cap counts nudges on every channel
     [_row("2026-03-01", "sent", company="Day Job LLC")],
     [_row("2026-03-01", "sent", person="Pat Doe")],
 ])
@@ -49,17 +57,67 @@ def test_no_nudge(rows):
     assert _due(rows) == []
 
 
-def test_no_nudge_once_the_tracker_moves_on_or_max_is_zero():
-    rows = [_row("2026-03-01", "sent")]
-    assert _due(rows, [{"company": "Acme Inc.", "role": "Analyst", "status": "interviewing"}]) == []
-    assert len(_due(rows, [{"company": "Acme", "role": "Designer", "status": "closed"}])) == 1
+@pytest.mark.parametrize("channel", ["email", "linkedin"])
+def test_no_nudge_unless_the_role_is_still_applied_or_once_max_is_zero(channel):
+    rows = [_row("2026-03-01", "sent", channel=channel)]
+    for status in ("interviewing", "closed", "skipped", "new", "needs-user"):
+        assert _due(rows, [{"company": "Acme Inc.", "role": "Analyst", "status": status}]) == [], status
+    assert _due(rows, []) == []  # no tracker row: fail closed
+    assert _due(rows, APPLIED + [{"company": "Acme", "role": "Analyst", "status": "closed"}]) == []
+    assert len(_due(rows, APPLIED + [{"company": "Acme", "role": "Designer", "status": "closed"}])) == 1
     never = {"application": {"followup": {"days_after_apply": 7, "max_followups": 0}}}
     assert _due(rows, prof=never) == []
 
 
-def test_no_nudge_when_cold_email_is_off():
+def test_linkedin_contacts_get_two_nudges_seven_days_apart():
+    li = lambda date, status: _row(date, status, channel="linkedin")
+    assert _due([li("2026-03-14", "sent")]) == []
+    [d] = _due([li("2026-03-13", "sent")])
+    assert (d["channel"], d["address"], d["nudge"], d["verified"]) == ("linkedin", "https://www.linkedin.com/in/riley",
+                                                                       "1 of 2", "")
+    assert _due([li("2026-03-01", "sent"), li("2026-03-14", "nudge")]) == []
+    [d] = _due([li("2026-03-01", "sent"), li("2026-03-13", "nudge")])
+    assert d["nudge"] == "2 of 2"
+    assert _due([li("2026-03-01", "sent"), li("2026-03-06", "nudge"), li("2026-03-12", "nudge")]) == []
+
+
+def test_one_entry_per_person_and_linkedin_comes_first():
+    [d] = _due([_row("2026-03-01", "sent"), _row("2026-03-02", "sent", channel="linkedin")])
+    assert d["channel"] == "linkedin" and d["first_sent"] == "2026-03-01" and d["last_sent"] == "2026-03-02"
+    # A bounced email still leaves the LinkedIn thread open.
+    [d] = _due([_row("2026-03-01", "sent"), _row("2026-03-01", "bounced"), _row("2026-03-02", "sent", channel="linkedin")])
+    assert d["channel"] == "linkedin"
+
+
+def test_email_nudges_go_only_to_verified_addresses():
+    [d] = _due([_row("2026-03-01", "sent", verified="wrote first")])
+    assert (d["channel"], d["address"], d["verified"]) == ("email", "riley@acme.example", "wrote first")
+    # The flag may sit on a later row for the same address, such as the person's own email.
+    [d] = _due([_row("2026-03-01", "sent", verified=""), _row("2026-03-02", "nudge", verified="Published")])
+    assert d["verified"] == "published" and d["nudge"] == "2 of 2"
+    other = {**_row("2026-03-02", "nudge"), "address or link": "other@acme.example"}
+    assert _due([_row("2026-03-01", "sent", verified=""), other])[0]["address"] == "other@acme.example"
+    assert _due([_row("2026-03-01", "sent", verified="")]) == []
+    old = _row("2026-03-01", "sent")
+    del old["verified"]  # an outreach.csv from before the column: fail closed
+    assert _due([old]) == []
+
+
+def test_interval_and_cap_have_their_own_keys():
+    prof = {**PROF, "application": {**PROF["application"],
+                                    "followup": {"days_after_apply": 3, "nudge_interval_days": 10, "max_nudges": 1}}}
+    assert _due([_row("2026-03-11", "sent")], prof=prof) == []
+    [d] = _due([_row("2026-03-10", "sent")], prof=prof)
+    assert d["nudge"] == "1 of 1"
+    assert _due([_row("2026-03-01", "sent"), _row("2026-03-02", "nudge")], prof=prof) == []
+    assert _due([_row("2026-03-01", "sent")], prof={**PROF, "application": {"followup": {"max_nudges": 0}}}) == []
+
+
+def test_cold_email_off_still_lists_linkedin_and_verified_email():
     off = {**PROF, "automation": {"morning_routine": {"cold_email": False}}}
-    assert _due([_row("2026-03-01", "sent")], prof=off) == []
+    assert [d["channel"] for d in _due([_row("2026-03-01", "sent")], prof=off)] == ["email"]
+    assert [d["channel"] for d in _due([_row("2026-03-01", "sent", channel="linkedin")], prof=off)] == ["linkedin"]
+    assert _due([_row("2026-03-01", "sent", verified="")], prof=off) == []
 
 
 def _held(date, status="held", **kw):
@@ -152,7 +210,12 @@ def test_cli_round_trip(home, tmp_path, capsys):
     data = paths.user_dir(uid)
     O.write_rows(data / "outreach.csv", O.OUTREACH_COLUMNS, [_row("2020-01-01", "sent")])
     run_cli("--user", uid, "nudges")
-    assert json.loads(capsys.readouterr().out)[0]["person"] == "Riley Stone"
+    assert json.loads(capsys.readouterr().out) == []  # no applied tracker row yet
+    track_applied(uid)
+    capsys.readouterr()
+    run_cli("--user", uid, "nudges")
+    [d] = json.loads(capsys.readouterr().out)
+    assert (d["person"], d["channel"]) == ("Riley Stone", "email")
 
     note = tmp_path / "note.txt"
     note.write_text("Hi Riley,\n\nThank you for letting me know.\n", encoding="utf-8")
@@ -177,17 +240,27 @@ def test_morning_routine_outreach_steps(home):
     uid = install_example("new-grad-marketing")
     text = render("morning-routine", uid)
     assert "5b. Referrals, before applying" in text and "Draft each referral ask" in text
-    assert "draft each nudge" in text and "list each approved row to send" in text
+    assert "Draft each LinkedIn follow-up message" in text and "Draft each email follow-up" in text
+    assert "list each approved row to send" in text
     assert "Never run `thanks add` or `thanks approve`" in text
 
     path = paths.profile_path(uid)
     prof = P.load(path)
-    prof["permissions"]["standing_approvals"] = ["follow_up_email", "referral_ask", "rejection_thank_you"]
+    prof["permissions"]["standing_approvals"] = ["follow_up_email", "referral_ask", "rejection_thank_you",
+                                                 "linkedin_outreach"]
     prof["automation"]["morning_routine"] = {"sender_email": "jordan@example.com"}
     P.save(prof, path)
     text = render("morning-routine", uid)
-    assert "reply in that same thread" in text and "counts toward the day's email limit" in text
+    flat = " ".join(text.split())
+    assert "10b. Follow-ups, every run, LinkedIn first, email within what is left of the day's email limit" in flat
+    assert "Reply in the existing thread in Gmail (signed in as jordan@example.com)" in flat
+    assert "counts toward the day's email limit" in flat and "never email a guessed or pattern-built address" in flat
+    assert "If the invite is still pending, send nothing, never InMail" in flat
+    assert "older than 21 days once" in flat and 'status nudge and "follow-up <n> of <max>"' in flat
+    assert "Draft each LinkedIn follow-up" not in flat and "Draft each email follow-up" not in flat
+    assert '"Follow-ups" (who got one, by which channel' in flat
     assert "Send each referral ask as a LinkedIn message" in text
     assert "exactly as written" in text and "new email to the address from jordan@example.com" in text
     assert "at most 5 of the 10 profile visits" in " ".join(text.split())
     assert "Status holds only one of: sent, nudge, held, bounced, replied, no" in text
+    assert 'verified is "published" when it was found published online' in flat

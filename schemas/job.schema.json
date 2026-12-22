@@ -25,6 +25,7 @@
     "years_required": {"type": ["number", "null"]},
     "travel_percent": {"type": ["number", "null"]},
     "company_size": {"type": ["string", "null"]},
+    "video_required": {"type": ["boolean", "null"], "description": "True when the application asks for a video of the applicant (a recorded introduction, a one-way video interview, a link to a video). Left out: read from the description."},
     "verified": {"type": "boolean", "description": "True only if the live posting was opened and read."},
     "extra": {"type": "object", "description": "Values for profile.extra_tracker_fields."}
   }

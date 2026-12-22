@@ -18,7 +18,22 @@ After setup, render your routine and paste it into a new local scheduled task in
 ```bash
 python jsa.py --user <id> schedule render morning-routine --out morning-routine.txt
 ```
-It needs Claude in Chrome, with you signed in to LinkedIn and to the personal mailbox it sends from. Every morning it writes `reports/<date>-morning.md`: who answered, questions for you, what was submitted, what needs you, and the outreach sent, held and bounced. Limits live in `automation.morning_routine` in your profile. It also nudges unanswered outreach emails, asks 1st-degree connections for referrals, looks up each role's recruiter and hiring manager with `jsa people` (web search and the posting, no paid finder), and sends the thank-you notes you wrote and approved with `jsa thanks` ([workflows/follow-ups.md](workflows/follow-ups.md)).
+It needs Claude in Chrome, with you signed in to LinkedIn and to the personal mailbox it sends from. Every morning it writes `reports/<date>-morning.md`: who answered, questions for you, what was submitted, what needs you, and the outreach sent, held and bounced. Limits live in `automation.morning_routine` in your profile. It also follows up on unanswered outreach, asks 1st-degree connections for referrals, looks up each role's recruiter and hiring manager with `jsa people` (web search and the posting, no paid finder), and sends the thank-you notes you wrote and approved with `jsa thanks` ([workflows/follow-ups.md](workflows/follow-ups.md)).
+
+### Follow-ups
+Every run follows up with people who got outreach for a role you applied to and have not answered. `jsa nudges` lists them from `outreach.csv`, one entry per person, each marked `"channel": "linkedin"` or `"channel": "email"` with its count (`"nudge": "1 of 2"`):
+- **LinkedIn first.** Anyone reached on LinkedIn (status `sent`) gets a short message in the existing thread once they have accepted. A pending invite gets nothing, never InMail.
+- **Email only to verified addresses.** An email follow-up goes only to an address whose `outreach.csv` row has `verified` set to `published` (found on the company site, the posting or the person's own page) or `wrote first` (the person emailed first). A guessed or pattern-built address is never followed up, and neither is a row from before the column existed.
+- **When.** The role's tracker row must still be `applied`, nobody at the company may have replied or said no, and the last contact must be `followup.nudge_interval_days` (default 7) or more days ago. After `followup.max_nudges` (default 2) follow-ups, counted across both channels, the person is never contacted again.
+
+```yaml
+application:
+  followup: {nudge_interval_days: 7, max_nudges: 2}   # each falls back to days_after_apply / max_followups
+```
+LinkedIn follow-ups go out under the `linkedin_outreach` standing approval and email ones under `follow_up_email`; without them the run drafts each one once. With `cold_email: false` the email ones still go to verified addresses.
+
+### Video applications
+Set `automation.morning_routine.skip_video_applications: true` (default `false`) to drop every role whose application needs a video of you: a recorded introduction, a one-way video interview, a link to a short video. `jsa evaluate` excludes a posting whose JSON has `"video_required": true` or whose description asks for one, and a form that turns out to ask for a video is stopped, set to tracker status `skipped`, and listed under "Not prepared and why" in the report. It never shows up as something you need to do and never counts toward the day's target.
 
 `jsa funnel` shows which role types, company groups, channels and outreach get replies, and warns when one gets none; the `weekly-strategy` task turns it into proposed profile changes. See [docs/funnel.md](docs/funnel.md).
 

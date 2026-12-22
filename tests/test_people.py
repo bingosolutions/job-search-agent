@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from conftest import install_example, run_cli
+from conftest import install_example, run_cli, track_applied
 from jobsearch_agent import paths, people as PE
 
 PROF = {"application": {"current_employers": [{"name": "Globex"}], "people_to_avoid": ["Pat Doe"]}}
@@ -99,8 +99,10 @@ def test_nudges_skip_people_who_left(home, tmp_path, capsys):
     uid = install_example("new-grad-marketing")
     d = paths.user_dir(uid)
     (d / "outreach.csv").write_text(
-        "date,company,role,person,title,channel,address or link,status,notes\n"
-        "2026-01-02,Acme,Analyst,Riley Stone,Recruiter,email,riley@acme.example,sent,\n", encoding="utf-8")
+        "date,company,role,person,title,channel,address or link,status,notes,verified\n"
+        "2026-01-02,Acme,Analyst,Riley Stone,Recruiter,email,riley@acme.example,sent,,published\n", encoding="utf-8")
+    track_applied(uid)
+    capsys.readouterr()
     run_cli("--user", uid, "nudges")
     assert [r["person"] for r in json.loads(capsys.readouterr().out)] == ["Riley Stone"]
     res = tmp_path / "results.json"

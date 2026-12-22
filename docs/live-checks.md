@@ -51,3 +51,5 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 - With `applications_per_day` above 10, a run cut off between batches leaves a report with every finished batch and a run log the next run resumes from.
 - With `cold_email: false`, a rejection thank-you goes out as a reply in the thread while `jsa mailbox limit` shows 0 left.
 - With `outreach_contacts: recruiter_first`, Connect and Add a note work from the people-search row and the posting's hiring-team card without opening the profile.
+- A LinkedIn follow-up from `jsa nudges` goes out as a message in the existing thread to an accepted connection, and a pending invite is left alone without an InMail prompt.
+- With `skip_video_applications: true`, a form that asks for a video mid-way is stopped, the role ends up `skipped` in the tracker, and the report lists it under "Not prepared and why".

@@ -276,3 +276,22 @@ def test_yaml_errors_are_reported_not_crashed(home, capsys):
 def test_summary_lists_facts_for_confirmation():
     md = P.summary_markdown(P.load(EXAMPLES / "new-grad-marketing.yaml"))
     assert "✓ Grew Instagram followers 35%" in md and "? May have helped plan" in md
+
+
+@pytest.mark.parametrize("description,video", [
+    ("Please include a short video introduction with your application.", True),
+    ("Step 2 is a one-way video interview.", True),
+    ("Record yourself in a 60-second video about why you want the role.", True),
+    ("Share a link to a short video of yourself.", True),
+    ("You will edit video content for our social channels.", False),
+    ("Interviews are held over video call.", False),
+])
+def test_skip_video_applications_excludes_roles_that_need_a_video(description, video):
+    from jobsearch_agent.evaluate import needs_video
+    prof = P.load(EXAMPLES / "new-grad-marketing.yaml")
+    job = {"title": "Marketing Coordinator", "company": "Globex", "description": description}
+    assert needs_video(job) is video
+    assert "video" not in " ".join(evaluate_job(job, prof)["excluded_because"])  # off by default
+    prof.setdefault("automation", {}).setdefault("morning_routine", {})["skip_video_applications"] = True
+    assert any("needs a video" in e for e in evaluate_job(job, prof)["excluded_because"]) is video
+    assert needs_video({**job, "video_required": not video}) is (not video)  # the field wins over the text

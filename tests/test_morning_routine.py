@@ -27,7 +27,7 @@ def _with_employer_and_targets(prof):
 def test_morning_routine_drafts_without_standing_approvals(home):
     uid = install_example("new-grad-marketing")
     text = render("morning-routine", uid)
-    assert text.count("Not pre-approved") == 8
+    assert text.count("Not pre-approved") == 9  # follow-ups: one each for LinkedIn and email
     assert "click Submit, confirm" not in text
     assert "discover --add" not in text
 
@@ -161,12 +161,16 @@ def test_cold_email_off_leaves_linkedin_and_in_thread_replies(home):
     assert "9. Email the same two people" in on and "10b. Follow-ups" in on and "email-queue.csv" in on
     for dry_run in (False, True):
         text = _render_with(uid, dry_run=dry_run, cold_email=False)
-        for gone in ("9. Email", "10b.", "email_check", "email-queue", "formats", "nudges", "mailbox limit",
-                     "Draft each email", '"Bounced"'):
+        for gone in ("9. Email", "email_check", "email-queue", "formats", "mailbox limit",
+                     "Draft each email (", '"Bounced"', "within what is left of the day's email limit"):
             assert gone not in text, gone
+        # Follow-ups still run: LinkedIn, and email to verified addresses only.
+        assert "10b. Follow-ups, every run, LinkedIn first:" in text and "Email items:" in text
     assert "8. LinkedIn: every submitted role" in text
     text = _render_with(uid, cold_email=False)
-    assert "sends no outreach email, follow-up email or any other new email, whatever the standing approvals say" in text
+    assert "sends no outreach email or any other new email, whatever the standing approvals say, apart from" in text
+    assert "Stop email at any limit, warning or verification page; after each, `" in text
+    assert "nudges` lists with channel email (its address is verified" in text
     assert "no daily email limit holds it back; the pause switch does" in text
     assert "reply once in the same thread only" in text and "mailbox record --sent 1 --bounced 0" in text
     assert "email rows as a reply in the existing thread" in text and "new email to the address" not in text
@@ -206,3 +210,18 @@ def test_questions_wait_for_the_end_of_the_run(home):
     order = [text.index(s) for s in ('- "Questions for you"', '- "Tabs open for you"', '- "Needs your reply"',
                                      '- "Change course"', '- "Submitted today"')]
     assert order == sorted(order)
+
+
+def test_skip_video_applications_drops_video_roles_as_skipped(home):
+    uid = install_example("new-grad-marketing")
+    off = _render_with(uid)
+    assert "No video applications" not in off and "video_required" not in off
+    text = _render_with(uid, skip_video_applications=True)
+    assert "No video applications: never apply to a role whose application needs a video of" in text
+    assert "Every search and drafting helper drops these roles" in text and '"video_required": true' in text
+    assert "--status skipped --note 'Skipped: the application needs a video'" in text
+    assert 'under "Not prepared and why" as skipped. It is never a "Needs you" item' in text
+    assert "never counts toward the day's target" in text
+    assert "each role skipped because it needs a video" in text
+    dry = _render_with(uid, dry_run=True, skip_video_applications=True)
+    assert "--status skipped" not in dry and 'close the tab and list it under "Not prepared and why"' in dry

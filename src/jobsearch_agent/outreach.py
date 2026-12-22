@@ -15,9 +15,12 @@ from pathlib import Path
 
 from .tracker import norm_company, norm_title
 
-OUTREACH_COLUMNS = ["date", "company", "role", "person", "title", "channel", "address or link", "status", "notes"]
+OUTREACH_COLUMNS = ["date", "company", "role", "person", "title", "channel", "address or link", "status", "notes",
+                    "verified"]
 # sent and nudge are sends; replied, no and bounced end the thread; held never went out.
 OUTREACH_STATUSES = ["sent", "nudge", "held", "bounced", "replied", "no"]
+# An email address that will not bounce: found published online, or the person wrote first. Blank: guessed.
+VERIFIED = ("published", "wrote first")
 THANKS_COLUMNS = ["id", "added", "person", "company", "channel", "address or link", "text", "approved", "status", "notes"]
 REFERRAL_COLUMNS = ["date", "company", "role", "person", "title", "link", "status", "notes"]
 # Tracker statuses after which a nudge is never right: an answer came, or the role is over.
@@ -67,54 +70,89 @@ def off_limits(prof: dict, company: str, person: str) -> str | None:
 
 # ---------------- D1: follow-up nudges ----------------
 
+def _linkedin(r: dict) -> bool:
+    return "linkedin" in (r.get("channel") or "").lower()
+
+
+def _email(r: dict) -> bool:
+    return (r.get("channel") or "").strip().lower() == "email"
+
+
+def _status(r: dict) -> str:
+    return (r.get("status") or "").strip().lower()
+
+
+def nudge_settings(prof: dict) -> tuple[int, int]:
+    """(days between contacts, most nudges per person). Each falls back to the older followup key, then 7 and 2."""
+    fu = prof.get("application", {}).get("followup", {})
+    return (fu.get("nudge_interval_days", fu.get("days_after_apply", 7)),
+            fu.get("max_nudges", fu.get("max_followups", 2)))
+
+
 def nudges_due(outreach: list[dict], tracker_rows: list[dict], prof: dict, today: dt.date | None = None,
                gone: set[tuple[str, str]] = frozenset()) -> list[dict]:
-    """Email threads due one more nudge: sent N+ days ago, no answer, under max_followups.
+    """People due one more follow-up: contacted N+ days ago (last send), no answer, under the nudge cap.
+
+    One entry per person, whatever channels they were reached on, so the cap counts every nudge. LinkedIn is the
+    channel when they were reached there. Email only goes to an address flagged verified (published online, or the
+    person wrote first); a guessed address is never nudged. The role must still be applied in the tracker.
 
     `gone` holds (person, company) pairs known to have left the company (people.gone).
 
-    Fails closed: a thread with an unknown status or an unreadable date is never nudged.
+    Fails closed: a person with an unknown status or an unreadable date is never nudged.
     """
     today = today or dt.date.today()
-    fu = prof.get("application", {}).get("followup", {})
-    wait, cap = fu.get("days_after_apply", 7), fu.get("max_followups", 2)
-    if cap <= 0 or prof.get("automation", {}).get("morning_routine", {}).get("cold_email") is False:
+    wait, cap = nudge_settings(prof)
+    if cap <= 0:
         return []
     # An answer from anyone at a company (or a no with no person, such as an ATS mail) ends every thread there.
-    answered = {norm_company(r.get("company")) for r in outreach
-                if (r.get("status") or "").strip().lower() in ("replied", "no")}
+    answered = {norm_company(r.get("company")) for r in outreach if _status(r) in ("replied", "no")}
     stopped_roles = {(norm_company(r.get("company")), norm_title(r.get("role"))) for r in tracker_rows
                      if r.get("status") in _TRACKER_STOP}
+    applied_roles = {(norm_company(r.get("company")), norm_title(r.get("role"))) for r in tracker_rows
+                     if r.get("status") == "applied"}
     threads: dict[tuple, list[dict]] = {}
     for r in outreach:
         threads.setdefault((_person(r.get("person")), norm_company(r.get("company"))), []).append(r)
 
+    def role_matches(roles, company, role):
+        return any(c == company and (not role or not t or t == role) for c, t in roles)
+
     due = []
     for (person, company), rows in threads.items():
-        statuses = [(r.get("status") or "").strip().lower() for r in rows]
+        statuses = [_status(r) for r in rows]
         if not person or any(s not in OUTREACH_STATUSES for s in statuses):
             continue
-        if "bounced" in statuses or company in answered or (person, company) in gone:
+        if company in answered or (person, company) in gone:
             continue
-        sends = [r for r in rows if (r.get("status") or "").strip().lower() in ("sent", "nudge")
-                 and (r.get("channel") or "").strip().lower() == "email"]
+        sends = [r for r in rows if _status(r) in ("sent", "nudge") and (_linkedin(r) or _email(r))]
         dates = [_date(r.get("date")) for r in sends]
         if not sends or None in dates:
             continue
         first = sends[dates.index(min(dates))]
-        if not first.get("address or link"):
-            continue
         role = norm_title(first.get("role"))
-        if any(c == company and (not role or not t or t == role) for c, t in stopped_roles):
+        if role_matches(stopped_roles, company, role) or not role_matches(applied_roles, company, role):
             continue
         if off_limits(prof, first.get("company", ""), first.get("person", "")):
             continue
-        nudged = sum((r.get("status") or "").strip().lower() == "nudge" for r in sends)
+        nudged = sum(_status(r) == "nudge" for r in sends)
         if nudged >= cap or (today - max(dates)).days < wait:
             continue
-        due.append({"company": first.get("company", ""), "role": first.get("role", ""), "person": first.get("person", ""),
-                    "title": first.get("title", ""), "address": first["address or link"],
-                    "first_sent": min(dates).isoformat(), "last_sent": max(dates).isoformat(),
+        linkedin = [r for r in sends if _linkedin(r) and r.get("address or link")]
+        if linkedin:
+            channel, address, verified = "linkedin", linkedin[0]["address or link"], ""
+        else:
+            # An address counts as verified when any row for this person flags that same address.
+            flags = {(r.get("address or link") or "").strip().lower(): (r.get("verified") or "").strip().lower()
+                     for r in rows if _email(r) and (r.get("verified") or "").strip().lower() in VERIFIED}
+            address = next((r["address or link"] for r in sends if _email(r) and r.get("address or link")
+                            and r["address or link"].strip().lower() in flags), "")
+            if not address or "bounced" in statuses:
+                continue
+            channel, verified = "email", flags[address.strip().lower()]
+        due.append({"channel": channel, "company": first.get("company", ""), "role": first.get("role", ""),
+                    "person": first.get("person", ""), "title": first.get("title", ""), "address": address,
+                    "verified": verified, "first_sent": min(dates).isoformat(), "last_sent": max(dates).isoformat(),
                     "nudge": f"{nudged + 1} of {cap}"})
     return sorted(due, key=lambda d: d["last_sent"])
 
@@ -261,17 +299,34 @@ def referral_send(jsa: str) -> tuple[str, str]:
             f'Draft each referral ask and run `{jsa} referrals add ... --status drafted`')
 
 
-def nudge_send(jsa: str, sender: str) -> tuple[str, str]:
+def nudge_send(jsa: str, sender: str, cold_email: bool = True) -> dict[str, tuple[str, str]]:
+    """Step text for `jsa nudges`: the shared opening, then a (do, draft) pair per channel for schedule._act."""
     still_there = f"""first check they still work there: if `{jsa} people list --company "<Company>"` has them, open
    their profile link (one profile visit, within the day's visit limit). If its current position is elsewhere, run
    `{jsa} people mark-left <link>` and skip them; if the visit limit is reached or the profile can't be read, go on."""
-    return (f"""Run `{jsa} nudges`. For each, {still_there} Otherwise open the original thread in Gmail
-   (signed in as {sender}) and read it first: if there is any reply, send nothing and log it as replied. Otherwise
-   reply in that same thread with 2-3 sentences: still interested in the role, one headline number, a simple ask. Run
-   `{jsa} draft-check <file>` on it, read it back, send, and log it in outreach.csv with status nudge. Each nudge
-   counts toward the day's email limit. A thread that reaches its last nudge is never written to again.""",
-            f"Run `{jsa} nudges`. For each, {still_there} Otherwise draft each nudge (a reply in the original thread), "
-            "once: skip any drafted in an earlier report")
+    log = """Log each one as a new outreach.csv row on the same channel with status nudge and "follow-up <n> of <max>"
+   (the item's nudge) in notes. After the last one, never write to that person again."""
+    limit = ("Each nudge counts toward the day's email limit." if cold_email else
+             f"Stop email at any limit, warning or verification page; after each, `{jsa} mailbox record --sent 1 --bounced 0`.")
+    return {
+        "intro": (f"""Run `{jsa} nudges`. Each item has its channel (linkedin or email) and its nudge ("1 of 2"). For each,
+   {still_there} Read the existing thread first: if there is any reply, send nothing and log it as replied. Never
+   follow up with a company that said no."""),
+        "linkedin": (
+            f"""If the person has accepted the connection request (1st-degree now), send a message in the existing
+   thread: 2-3 sentences, still interested in the role, one headline number, a simple ask (a quick call, or who to
+   talk to). Run `{jsa} draft-check <file>` on it first. If the invite is still pending, send nothing, never InMail,
+   and leave it for the next run; list a pending invite older than 21 days once under "Follow-ups" and then stop.
+   Messages are not connection requests, but keep them human-paced and stop LinkedIn at any warning or limit page.
+   {log}""",
+            "Draft each LinkedIn follow-up message, once: skip any drafted in an earlier report"),
+        "email": (
+            f"""The engine lists only addresses flagged verified (published online, or the person wrote first); never
+   email a guessed or pattern-built address. Reply in the existing thread in Gmail (signed in as {sender}) when there
+   is one, else a new email to that address: 2-3 sentences, still interested in the role, one headline number, a
+   simple ask. Run `{jsa} draft-check <file>` on it, read it back, send. {limit} {log}""",
+            "Draft each email follow-up (a reply in the existing thread), once: skip any drafted in an earlier report"),
+    }
 
 
 def thanks_queue(jsa: str, name: str, sender: str, cold_email: bool = True) -> tuple[str, str]:

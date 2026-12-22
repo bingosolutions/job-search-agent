@@ -39,7 +39,12 @@ For each item:
 The `status` field holds only the status word. Its date goes in `status_date`, and all details go in `notes`.
 
 ## Outreach nudges
-`jsa nudges` lists people in `outreach.csv` emailed `followup.days_after_apply`+ days ago (counted from the last send) with no answer, each with its nudge number up to `followup.max_followups`. A thread never gets a nudge once anyone there replied or said no, an email bounced, the tracker row moved past `applied`, or a row's status or date can't be read. Statuses in `outreach.csv`: `sent`, `nudge`, `held`, `bounced`, `replied`, `no`. With the `follow_up_email` standing approval the morning routine sends each nudge as a reply in the same thread; otherwise it drafts each one once. After sending a drafted nudge yourself, add a row for it to `outreach.csv` with status `nudge`.
+`jsa nudges` lists people in `outreach.csv` contacted on LinkedIn or by email `followup.nudge_interval_days`+ days ago (counted from the last send; default `days_after_apply`, else 7) with no answer, one entry per person, each with its `channel` (`linkedin` or `email`) and its nudge number up to `followup.max_nudges` (default `max_followups`, else 2), counted across both channels.
+- LinkedIn is the channel whenever the person was reached there.
+- Email is used only when the address is verified: an `outreach.csv` row for it has `verified` set to `published` (found on the company site, the posting or the person's own public page) or `wrote first` (the person emailed first). A guessed or pattern-built address has a blank `verified` and is never nudged.
+- No one is nudged unless the role's tracker row is `applied`. Nobody at the company gets one once anyone there replied or said no, and none follows a row whose status or date can't be read. A bounced address gets no email nudge.
+
+Statuses in `outreach.csv`: `sent`, `nudge`, `held`, `bounced`, `replied`, `no`. With the `linkedin_outreach` standing approval the morning routine sends each LinkedIn nudge as a message in the existing thread once the invite is accepted (a pending invite gets nothing, never InMail). With `follow_up_email` it sends each email nudge, a reply in the existing thread where there is one. Otherwise it drafts each one once. Each nudge is logged as a new row with status `nudge` and "follow-up 1 of 2" in its notes. After sending a drafted nudge yourself, add that row yourself.
 
 ## Thank-you queue
 Write thank-you notes ahead, and the morning routine sends them under `rejection_thank_you`:
