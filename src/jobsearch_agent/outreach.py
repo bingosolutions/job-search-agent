@@ -307,7 +307,8 @@ def nudge_send(jsa: str, sender: str, cold_email: bool = True) -> dict[str, tupl
     log = """Log each one as a new outreach.csv row on the same channel with status nudge and "follow-up <n> of <max>"
    (the item's nudge) in notes. After the last one, never write to that person again."""
     limit = ("Each nudge counts toward the day's email limit." if cold_email else
-             f"Stop email at any limit, warning or verification page; after each, `{jsa} mailbox record --sent 1 --bounced 0`.")
+             f"Stop email at any limit, warning or verification page; after each, `{jsa} mailbox record --sent 1 --bounced 0`. "
+             "About 10 minutes later search Gmail for a bounce of it; on one, log the row bounced so it is never emailed again.")
     return {
         "intro": (f"""Run `{jsa} nudges`. Each item has its channel (linkedin or email) and its nudge ("1 of 2"). For each,
    {still_there} Read the existing thread first: if there is any reply, send nothing and log it as replied. Never

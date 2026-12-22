@@ -309,7 +309,8 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
    address or link, status, notes, verified). Status holds only one of: {", ".join(outreach.OUTREACH_STATUSES)}; anything
    else (such as "message once accepted") goes in notes. For an email address, verified is "published" when it was
    found published online (the company site, the posting, the person's own public page) or "wrote first" when the
-   person emailed first; leave it blank for a guessed or pattern-built address, which never gets an email follow-up. When a person replies, set their row to replied.
+   person emailed first; leave it blank for a guessed or pattern-built address, which never gets an email follow-up.
+   If the file's header has no verified column yet, add it at the end of the header first (earlier rows stay blank). When a person replies, set their row to replied.
 12. Write {out}/<YYYY-MM-DD>-morning.md in plain language, each section under a "## " heading, in this order, below the
    {'"# DRY RUN" line' if dry_run else '"Sending paused" line when there is one'}{report_order}:
    - One line: postings searched, real fits, drafted, submitted{target_line}, and whether Chrome and LinkedIn ran.

@@ -103,6 +103,18 @@ def test_email_nudges_go_only_to_verified_addresses():
     assert _due([old]) == []
 
 
+def test_an_old_header_lists_no_email_nudge(home, capsys):
+    uid = install_example("new-grad-marketing")
+    track_applied(uid)
+    # A row with the new tenth field appended under the old nine-column header: the flag can't be read.
+    (paths.user_dir(uid) / "outreach.csv").write_text(
+        "date,company,role,person,title,channel,address or link,status,notes\n"
+        "2026-01-02,Acme,Analyst,Riley Stone,Recruiter,email,riley@acme.example,sent,,published\n", encoding="utf-8")
+    capsys.readouterr()
+    run_cli("--user", uid, "nudges")
+    assert json.loads(capsys.readouterr().out) == []
+
+
 def test_interval_and_cap_have_their_own_keys():
     prof = {**PROF, "application": {**PROF["application"],
                                     "followup": {"days_after_apply": 3, "nudge_interval_days": 10, "max_nudges": 1}}}
@@ -264,3 +276,4 @@ def test_morning_routine_outreach_steps(home):
     assert "at most 5 of the 10 profile visits" in " ".join(text.split())
     assert "Status holds only one of: sent, nudge, held, bounced, replied, no" in text
     assert 'verified is "published" when it was found published online' in flat
+    assert "If the file's header has no verified column yet, add it at the end of the header first" in flat

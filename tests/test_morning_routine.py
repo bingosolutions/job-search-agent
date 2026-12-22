@@ -171,6 +171,7 @@ def test_cold_email_off_leaves_linkedin_and_in_thread_replies(home):
     assert "sends no outreach email or any other new email, whatever the standing approvals say, apart from" in text
     assert "Stop email at any limit, warning or verification page; after each, `" in text
     assert "nudges` lists with channel email (its address is verified" in text
+    assert "search Gmail for a bounce of it; on one, log the row bounced" in text
     assert "no daily email limit holds it back; the pause switch does" in text
     assert "reply once in the same thread only" in text and "mailbox record --sent 1 --bounced 0" in text
     assert "email rows as a reply in the existing thread" in text and "new email to the address" not in text

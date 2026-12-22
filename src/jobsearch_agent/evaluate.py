@@ -319,11 +319,11 @@ def _with_derived(job: dict) -> dict:
 
 
 # Phrases a posting uses when the application itself asks for a video of the applicant.
-_VIDEO = re.compile(r"\b(video (introduction|intro|cover letter|submission|response|resume|application)s?"
-                    r"|one[- ]way video|asynchronous video interview"
-                    r"|record (a|an|your|yourself)\b[^.]{0,40}\bvideo"
-                    r"|(short|brief|quick) video of yourself"
-                    r"|(link|url) to a (short |brief )?video)\b", re.I)
+_VIDEO = re.compile(r"\b(video (introduction|intro|cover letter|resume)s?\b"
+                    r"|one[- ]way video|(asynchronous|async|pre-?recorded) video interview"
+                    r"|record(ing)? yourself|video (of|about) yourself"
+                    r"|(include|submit|attach|upload) a (short |brief |quick )?video[^.]{0,40}\b(with|as part of) your application)",
+                    re.I)
 
 
 def needs_video(job: dict) -> bool:

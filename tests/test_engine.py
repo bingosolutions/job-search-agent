@@ -285,6 +285,10 @@ def test_summary_lists_facts_for_confirmation():
     ("Share a link to a short video of yourself.", True),
     ("You will edit video content for our social channels.", False),
     ("Interviews are held over video call.", False),
+    ("You will review video submissions from creators.", False),
+    ("Send video responses to customer questions.", False),
+    ("Record a video walkthrough for each product launch.", False),
+    ("Upload a short video with your application.", True),
 ])
 def test_skip_video_applications_excludes_roles_that_need_a_video(description, video):
     from jobsearch_agent.evaluate import needs_video
