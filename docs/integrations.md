@@ -8,7 +8,7 @@ The engine itself needs **no credentials**. Its only network calls are GET reque
 | Claude web search / web fetch | Open-web discovery, company research, finding recruiters and managers (`jsa people`) | Available in most Claude environments | Recommended |
 | Browser: Claude in Chrome, or the desktop app's built-in browser | Reading JavaScript-only career pages; prefilling forms (needs file upload, which Chrome provides) | Install and connect the extension; set `permissions.may_use_browser` / `may_fill_forms` | Optional |
 | Email connector (Gmail, Outlook) | `inbox-check` status updates (read-only) | Connect it in your Claude app; set `permissions.may_read_email: true` and `automation.integrations.email` | Optional |
-| Calendar connector | Interview times in prep briefs | Connect it in your Claude app | Optional |
+| Calendar connector | With `interview_booking: auto`: reading `user.availability.calendars` for conflicts and adding booked interviews to the `write: true` calendar | Connect it in your Claude app; set `automation.integrations.calendar` | Optional |
 | Document tools (docx / Google Docs) | Formatted resumes and cover letters | Office skills or a Docs connector; else markdown | Optional |
 | Notifications | Alerts from scheduled runs | Claude app notification settings | Optional |
 
