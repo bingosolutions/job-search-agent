@@ -12,7 +12,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from . import funnel, outreach, paths, people, profile as profile_mod, quality, safety
+from . import funnel, interviews, outreach, paths, people, profile as profile_mod, quality, safety
 from .links import board_url
 
 TASKS = {
@@ -178,6 +178,52 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
    brackets. If there is any doubt that it is a no, or which role it is about, send nothing and list it.""",
                   "Draft the thank-you reply to each clear no")
 
+    av = u.get("availability", {})
+    book = mr["interview_booking"] == "auto" and not dry_run  # a dry run never books
+    write_cal = next((c["name"] for c in av.get("calendars", []) if c.get("write")), "")
+    buffers = {**interviews.BUFFER_DEFAULTS, **av.get("buffer_minutes", {})}
+    answers_scope = ("read only, apart from the thank-you and the interview booking below; never click links in "
+                     "emails except a scheduling link as below" if book else
+                     "read only, apart from the thank-you below; never click links in emails")
+    draft_reply = (f"`{jsa} slots` and draft a reply offering those times (if it finds none, a reply asking for "
+                   "theirs). Never send the\n   reply")
+    yes_next = (f"""Then, when the company's own email in that role's thread has a
+   self-scheduling link (Phenom, Microsoft Bookings, Ashby, Lever, GoodTime, Calendly, Rippling or the like), book it.
+   A paused run books nothing: it lists the link under "Needs you first", like any other Send.
+   - Skip it if that round is already booked: a tracker note, an event in "{write_cal}", the scheduler's
+     confirmation email, the run log, or a page that shows the booking. The same email turns up on later runs.
+   - Open the link in its own tab (the one email link you may open). Read every offered time and the time zone the
+     page shows. Read the calendars {_list([c["name"] for c in av.get("calendars", [])])} with the calendar connector
+     for those days, and save the busy events as JSON: [{{"start": "<ISO with offset>", "end": "...", "kind":
+     "interview|work|other"}}], kind work for every event on a work calendar, interview for any other job interview,
+     and {{"date": "YYYY-MM-DD", "kind": "other"}} for an all-day event that means {name} is away, with "last_date":
+     "YYYY-MM-DD" (the last day away) when it covers more than one day. Save [] when every calendar is free.
+   - Run `{jsa} slot-check --busy <file> --length <minutes> --offered <ISO time> ...`. It prints the earliest time
+     inside the availability windows, not on a blocked date, with no overlap, {buffers["interviews"]} minutes clear of
+     other interviews and {buffers["work"]} minutes clear of work appointments. Book exactly that time, entering only
+     {name}'s name, email and phone from the profile. Log it under its own item, never the role's own (that one is
+     already submitted): `{jsa} runlog add "<tracker id> book <round>" --kind role --step book` when you open the
+     link, then `{jsa} runlog update "<tracker id> book <round>" --kind role --status filled` right before the final
+     click and `--status submitted` after the confirmation.
+   - Only after the confirmation page or email: add an event to the "{write_cal}" calendar, titled "<Round>: <Role>,
+     <Company>", with alerts 30 and 10 minutes before, and in its notes the role, the round, the interviewer's name,
+     title and contact, the join link with meeting ID and passcode, the reschedule link, anything they asked to have
+     ready before the call, and the prep brief's path. Then `{jsa} track update <id> --status interviewing --note
+     'Interview booked: <round>, <date time zone>'`, and list it under "Interviews booked".
+   - A deadline that needs {name} but is not a call (a recorded video screen, an assessment): run `{jsa} slot-check
+     --busy <file> --length 30 --before <deadline ISO>` and add a 30-minute block at the time it prints, plus an
+     all-day event on the deadline's day, both in "{write_cal}" with the link and what is due. Skip a deadline that
+     already has its all-day event there.
+   - The link has expired, any calendar listed above can't be read, slot-check gives an error or passes no time, the
+     offered times or their time zone can't be read, or the page asks
+     for a sign-in, an account, a captcha or anything beyond name, email, phone and the time: book nothing, and list
+     it under "Needs you first" with the link and the reason. Never guess.
+   Never write to any other calendar; work calendars are read only. For a yes without a link, run {draft_reply}."""
+                if book else
+                f"Then run\n   {draft_reply}, and never open, read or write a calendar.")
+    booked_section = ('\n   - "Interviews booked": each one booked today, with its time, calendar event and prep '
+                      'brief.' if book else "")
+
     hold_log = ('list it under "Outreach to send"' if dry_run else
                 f"""log it in outreach.csv with channel linkedin, status held and the
    note as the notes: `to-send` hands it to the next run, and drops it after {outreach.HOLD_DAYS} days, a sent note
@@ -281,7 +327,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
    Send at most {invites} connection requests a run, top target companies first. For each role the cap leaves out,
    still pick the person and write the note, and {hold_log} If the visit limit is reached before a person is found, list the role under
    "Outreach to send".{email_step}
-10. Check for answers (read only, apart from the thank-you below; never click links in emails): {gmail_check}
+10. Check for answers ({answers_scope}): {gmail_check}
    https://www.linkedin.com/messaging/ .
    A "we received your application" mail is not an answer. Record each: a yes is
    `{jsa} track update <id> --status interviewing --note 'Interview: <next step>'`, a person who writes back without a
@@ -290,9 +336,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
    follows it. {thanks}
    Thank-you queue: {queue}
    For each yes: run `{jsa} prep scaffold <id>` and fill every "To research" line in the brief it writes, following
-   {root}/workflows/interview-prep.md (cite sources; verified facts only; look up the pay range as in step 7). Then run
-   `{jsa} slots` and draft a reply offering those times (if it finds none, a reply asking for theirs). Never send the
-   reply, and never open, read or write a calendar.{nudge_step}
+   {root}/workflows/interview-prep.md (cite sources; verified facts only; look up the pay range as in step 7). {yes_next}{nudge_step}
 11. Log every send{", hold and bounce" if cold else " and hold"} in {data}/outreach.csv (date, company, role, person, title, channel,
    address or link, status, notes). Status holds only one of: {", ".join(outreach.OUTREACH_STATUSES)}; anything
    else (such as "message once accepted") goes in notes. When a person replies, set their row to replied.
@@ -302,7 +346,7 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
    - "Questions for you": every unanswered form question, with role and options, and the answer page from
      `{jsa} questions page`.
    - "Tabs open for you": each tab left open for a code, a sign-in or a captcha, once, with what to do there.
-   - "Needs your reply": any yes, with the drafted reply and the prep brief's path. Never answer it yourself.
+   - "Needs your reply": any yes, with the drafted reply and the prep brief's path. Never answer it yourself.{booked_section}
    - "Change course": the lines from `{jsa} funnel`, if any.
    - "Submitted today" ({submitted_rows}) and "Needs you first" (the exact action per role, and the PDF folder).{sign_in}
    - In each role's entry, its referral ask, when there is one, comes before the cold application.

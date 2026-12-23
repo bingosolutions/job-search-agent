@@ -8,7 +8,7 @@ from pathlib import Path
 import jsonschema
 import yaml
 
-from . import paths, quality
+from . import interviews, paths, quality
 
 REQUIRED_APPROVALS = [
     "submit_application", "send_message", "contact_person",
@@ -16,7 +16,8 @@ REQUIRED_APPROVALS = [
 ]
 MORNING_DEFAULTS = {"applications_per_day": 10, "emails_per_day": 35,
                     "linkedin_profile_visits": 10, "bounce_stop_percent": 10, "linkedin_invites_per_run": 20,
-                    "outreach_contacts": "manager_and_recruiter", "cold_email": True, "unknown_product": "hold"}
+                    "outreach_contacts": "manager_and_recruiter", "cold_email": True, "unknown_product": "hold",
+                    "interview_booking": "ask"}
 BUILTIN_CRITERIA = {"title", "content", "location", "compensation", "seniority",
                     "company", "travel", "arrangement", "industry"}
 
@@ -82,6 +83,32 @@ def validate(profile: dict) -> list[str]:
     if set(standing) & {"email_outreach", "rejection_thank_you", "follow_up_email"} and \
             not profile.get("automation", {}).get("morning_routine", {}).get("sender_email"):
         errors.append("automation/morning_routine: standing email approvals need sender_email")
+
+    au = profile.get("automation", {})
+    if au.get("morning_routine", {}).get("interview_booking") == "auto":
+        cals = profile["user"].get("availability", {}).get("calendars", [])
+        writes = [c for c in cals if c.get("write")]
+        if au.get("integrations", {}).get("calendar", "none") == "none":
+            errors.append("automation/morning_routine: interview_booking auto needs automation.integrations.calendar")
+        if len(writes) != 1 or writes[0]["kind"] == "work":
+            errors.append("user/availability/calendars: interview_booking auto needs exactly one personal calendar "
+                          "with write: true")
+        if not profile["user"].get("availability", {}).get("windows"):
+            errors.append("user/availability/windows: interview_booking auto needs the hours interviews may be booked")
+        if not profile["user"].get("availability", {}).get("timezone"):
+            errors.append("user/availability/timezone: interview_booking auto needs a named time zone, such as "
+                          "America/Chicago, so the hours stay right when the clocks change")
+    availability = profile["user"].get("availability", {})
+    if availability.get("timezone"):
+        try:
+            interviews.zone(availability["timezone"])
+        except ValueError as e:
+            errors.append(f"user/availability/timezone: {e}")
+    for blocked in availability.get("blocked_dates", []):
+        try:
+            interviews.date_range(blocked)
+        except ValueError as e:
+            errors.append(f"user/availability/blocked_dates: {blocked}: {e}")
 
     if profile["profile_status"] == "approved":
         blocking = [g for g in profile.get("gaps", []) if g.get("blocking")]
@@ -301,6 +328,11 @@ def summary_markdown(prof: dict) -> str:
         who = ("one person per role, recruiter first" if mr["outreach_contacts"] == "recruiter_first"
                else "the hiring manager and a recruiter for each role")
         out.append(f"- Morning routine outreach: {who}")
+        if mr["interview_booking"] == "auto":
+            cals = prof["user"].get("availability", {}).get("calendars", [])
+            out.append("- Interviews: booked from a company's scheduling link at the earliest time that clears "
+                       f"{', '.join(c['name'] for c in cals)}; events go to "
+                       f"{next((c['name'] for c in cals if c.get('write')), 'none')}")
     for sch in au.get("schedules", []):
         out.append(f"- Scheduled: {sch['task']} {sch.get('when', '')}" + ("" if sch.get("enabled", True) else " (off)"))
     integ = au.get("integrations", {})

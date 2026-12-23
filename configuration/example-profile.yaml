@@ -23,9 +23,15 @@ user:
     earliest_start: "2026-09-01"
     notice_period: 2 weeks
     timezone: America/Los_Angeles  # for interview times (jsa slots); default: the computer's time zone
-    windows:                       # when interviews may be offered; no calendar is read
+    windows:                       # when interviews may be offered or booked
       - {days: [mon, wed, fri], start: "09:00", end: "11:30"}
       - {start: "15:00", end: "17:00"}   # no days = every weekday
+    # Read only with automation.morning_routine.interview_booking: auto
+    calendars:
+      - {name: Personal, kind: personal, write: true}   # booked interviews go here
+      - {name: Day job, kind: work}                     # read only, for conflicts
+    buffer_minutes: {interviews: 30, work: 30}
+    blocked_dates: ["2026-11-26", "2026-12-24..2026-12-26"]
 
 background:
   summary: Customer success manager with 6 years in B2B software, moving toward account management.

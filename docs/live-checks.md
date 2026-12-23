@@ -8,6 +8,11 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 - Gmail compose in Chrome: To, Subject and Body read back correctly with JavaScript before Send.
 - The LinkedIn jobs tracker still offers Saved, "...", Change stage, Applied.
 
+## Interview self-booking (J6)
+- The calendar connector lists every calendar in `user.availability.calendars` by name, and returns each event's start and end with a UTC offset, so the busy JSON for `jsa slot-check` is exact.
+- Scheduling pages (Phenom, Microsoft Bookings, Ashby, Lever, GoodTime, Calendly, Rippling) show their time zone and book with name, email and phone only, without a sign-in.
+- A created event keeps both alerts (30 and 10 minutes) and its full notes on the write calendar.
+
 ## Outreach (Group D)
 - Gmail: a nudge sent as a reply lands in the original outreach thread.
 - LinkedIn people search: the Connections (1st) and Current company filters narrow results to 1st-degree connections who work there.

@@ -1,6 +1,7 @@
 """Interviews and offers: prep briefs, time slots from availability windows, offer comparison, salary cache.
 
-Nothing here sends, books, accepts or negotiates. It writes files and prints text for the user or the agent.
+Nothing here sends, books, accepts or negotiates. It writes files and prints text for the user or the agent;
+the agent books an interview only as the morning routine's `interview_booking: auto` allows.
 """
 from __future__ import annotations
 
@@ -286,6 +287,108 @@ def format_slot(t: dt.datetime, length: int) -> str:
     def clock(x):
         return f"{x:%I:%M %p}".lstrip("0")
     return f"{t:%a %b} {t.day}, {clock(t)} to {clock(t + dt.timedelta(minutes=length))} {t:%Z}".rstrip()
+
+
+# ---------------- J6: calendar audit for a self-booked interview ----------------
+
+BUFFER_DEFAULTS = {"interviews": 30, "work": 30}
+
+
+def aware(text: str, what: str) -> dt.datetime:
+    t = dt.datetime.fromisoformat(text)
+    if t.tzinfo is None:
+        raise ValueError(f"{what} '{text}' has no UTC offset: give the offset the page or calendar shows.")
+    return t
+
+
+def date_range(text: str) -> tuple[dt.date, dt.date]:
+    """The first and last day of a blocked_dates entry: YYYY-MM-DD, or YYYY-MM-DD..YYYY-MM-DD."""
+    first, _, last = text.partition("..")
+    start, end = dt.date.fromisoformat(first), dt.date.fromisoformat(last or first)
+    if end < start:
+        raise ValueError(f"'{text}' ends before it starts")
+    return start, end
+
+
+def _blocked(day: dt.date, blocked_dates: list[str]) -> bool:
+    return any(first <= day <= last for first, last in map(date_range, blocked_dates))
+
+
+def busy_events(items: list[dict]) -> list[dict]:
+    """Calendar events as {start, end, kind}, or {date, last_date, kind} for whole days.
+
+    Anything unclear raises, because an event read wrong would count as free time.
+    """
+    if not isinstance(items, list):
+        raise ValueError("The busy events must be a JSON list ([] when every calendar is free).")
+    out = []
+    for e in items:
+        keys = set(e) if isinstance(e, dict) else set()
+        if keys not in ({"start", "end", "kind"}, {"date", "kind"}, {"date", "last_date", "kind"}) \
+                or not all(isinstance(v, str) for v in e.values()):
+            raise ValueError(f"Busy event {json.dumps(e)} must be {{start, end, kind}} or {{date, kind}}, with "
+                             "last_date for more than one day.")
+        if e["kind"] not in ("interview", "work", "other"):
+            raise ValueError(f"Busy event kind '{e['kind']}' must be interview, work or other.")
+        if "date" in e:
+            start, end = dt.date.fromisoformat(e["date"]), dt.date.fromisoformat(e.get("last_date", e["date"]))
+            event = {"date": start, "last_date": end, "kind": e["kind"]}
+        else:
+            start, end = aware(e["start"], "Busy event start"), aware(e["end"], "Busy event end")
+            event = {"start": start, "end": end, "kind": e["kind"]}
+        if end < start:
+            raise ValueError(f"Busy event {json.dumps(e)} ends before it starts.")
+        out.append(event)
+    return out
+
+
+def slot_problems(start: dt.datetime, length: int, av: dict, tz, busy: list[dict], now: dt.datetime,
+                  notice_hours: float = 12) -> list[str]:
+    """Why a slot can't be booked (empty: it passes). Checks notice, windows, blocked dates, overlaps and buffers."""
+    end = start + dt.timedelta(minutes=length)
+    local, local_end = start.astimezone(tz), end.astimezone(tz)
+    problems = []
+    if start < now + dt.timedelta(hours=notice_hours):
+        problems.append(f"less than {notice_hours:g} hours from now")
+    in_window = any(
+        local.weekday() < 5 and WEEKDAYS[local.weekday()] in w.get("days", WEEKDAYS)
+        and local_end.date() == local.date()
+        and dt.time.fromisoformat(w["start"]) <= local.time() and local_end.time() <= dt.time.fromisoformat(w["end"])
+        for w in av.get("windows", []))
+    if not in_window:
+        problems.append("outside the availability windows")
+    if _blocked(local.date(), av.get("blocked_dates", [])):
+        problems.append("on a blocked date")
+    buffers = {**BUFFER_DEFAULTS, **av.get("buffer_minutes", {})}
+    for e in busy:
+        if "date" in e:
+            if e["date"] <= local.date() <= e["last_date"]:
+                problems.append(f"{e['kind']} event all day")
+            continue
+        pad = dt.timedelta(minutes={"interview": buffers["interviews"], "work": buffers["work"]}.get(e["kind"], 0))
+        if start < e["end"] + pad and e["start"] - pad < end:
+            clock = f"{e['start'].astimezone(tz):%H:%M}-{e['end'].astimezone(tz):%H:%M}"
+            problems.append(f"{e['kind']} event {clock}" + (f" (within {pad.seconds // 60} minutes)" if pad else ""))
+    return problems
+
+
+def pick_slot(offered: list[dt.datetime], length: int, av: dict, tz, busy: list[dict], now: dt.datetime,
+              notice_hours: float = 12) -> tuple[dt.datetime | None, dict]:
+    """The earliest offered slot that passes the audit, and the problems of every slot checked."""
+    checked = {}
+    for t in sorted(offered):
+        checked[t] = slot_problems(t, length, av, tz, busy, now, notice_hours)
+        if not checked[t]:
+            return t, checked
+    return None, checked
+
+
+def slots_before(deadline: dt.datetime, av: dict, tz, now: dt.datetime, length: int = 30) -> list[dt.datetime]:
+    """Every window-aligned start from now until `length` minutes before the deadline (for a work block)."""
+    days = (deadline.astimezone(tz).date() - now.astimezone(tz).date()).days + 1
+    starts = next_slots(av.get("windows", []), tz, now, days=max(days, 1), count=10_000, length=length,
+                        notice_hours=0)
+    return [t for t in starts if t + dt.timedelta(minutes=length) <= deadline]
 
 
 # ---------------- E3: offers ----------------
