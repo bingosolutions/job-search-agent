@@ -43,3 +43,12 @@ def install_example(name: str) -> str:
 def run_cli(*argv):
     from jobsearch_agent.cli import main
     main(list(argv))
+
+
+def track_applied(uid: str, company: str = "Acme", role: str = "Analyst") -> None:
+    """A tracker row at status applied, as a submitted application leaves it."""
+    from jobsearch_agent import paths
+    from jobsearch_agent.tracker import Tracker
+    tracker = Tracker(paths.tracker_path(uid))
+    tracker.add({"title": role, "company": company}, status="applied")
+    tracker.save(backup=False)

@@ -20,7 +20,8 @@ OUTREACH_FILE = "outreach.csv"
 QUEUE_FILE = "Daily/Email queue.csv"
 ACCOUNTS_DIR = "Accounts"
 
-OUTREACH_COLUMNS = ["date", "company", "role", "person", "title", "channel", "address or link", "status", "notes"]
+OUTREACH_COLUMNS = ["date", "company", "role", "person", "title", "channel", "address or link", "status", "notes",
+                    "verified"]
 QUEUE_COLUMNS = ["added", "company", "role", "person", "title", "domain", "status", "notes"]
 
 # New column -> old column names that may hold it, first match wins. Old columns not used here go into notes.
@@ -34,6 +35,7 @@ OUTREACH_SOURCES = {
     "address or link": ["address or link", "address", "link", "hm_link", "email", "url"],
     "status": ["status", "hm_reply", "outreach_status"],
     "notes": ["notes", "note"],
+    "verified": ["verified"],
 }
 QUEUE_SOURCES = {
     "added": ["added", "date", "applied", "date_added"],
@@ -215,7 +217,7 @@ def outreach_rows(new: dict, old: dict) -> tuple[list[dict], str | None]:
     """One old outreach row as rows `jsa nudges` can read, plus the old status if it has no translation.
 
     The channel becomes "email" only when the address is an email address, so nothing is emailed to a profile link.
-    Follow-ups the old setup already sent become nudge rows, so max_followups still counts them.
+    Follow-ups the old setup already sent become nudge rows, so the nudge cap still counts them.
     """
     word = new["status"].lower()
     unknown = None

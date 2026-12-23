@@ -318,6 +318,22 @@ def _with_derived(job: dict) -> dict:
     return j
 
 
+# Phrases a posting uses when the application itself asks for a video of the applicant.
+_VIDEO = re.compile(r"\b((submit|include|attach|upload|send|record|share) (a|an|your) (short |brief |quick )?"
+                    r"video (introduction|intro|cover letter|resume)"
+                    r"|one[- ]way video|(asynchronous|async|pre-?recorded) video interview"
+                    r"|record yourself[^.]{0,40}\bvideo|video (of|about) yourself"
+                    r"|(include|submit|attach|upload) a (short |brief |quick )?video[^.]{0,40}\b(with|as part of) your application)",
+                    re.I)
+
+
+def needs_video(job: dict) -> bool:
+    """True when the job says its application needs a video: the video_required field, else the description."""
+    if job.get("video_required") is not None:
+        return bool(job["video_required"])
+    return bool(_VIDEO.search(job.get("description") or ""))
+
+
 def evaluate(job: dict, prof: dict, fit_stats: dict | None = None) -> dict:
     """fit_stats: observed reply rates from `funnel.fit_stats`, for the fit-first adjustment."""
     from .funnel import fit_adjustments
@@ -341,6 +357,8 @@ def evaluate(job: dict, prof: dict, fit_stats: dict | None = None) -> dict:
     for rule in ev.get("hard_filters", []):
         if rule_matches(rule, job):
             excluded.append(_rule_text(rule))
+    if prof.get("automation", {}).get("morning_routine", {}).get("skip_video_applications") and needs_video(job):
+        excluded.append("the application needs a video of you (skip_video_applications)")
 
     breakdown, unknowns, total_w, acc = [], [], 0.0, 0.0
     for crit in ev["criteria"]:

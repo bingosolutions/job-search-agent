@@ -104,7 +104,7 @@ Deterministic work lives in Python. Judgement work lives in markdown playbooks t
 | Application prep | — | `workflows/applications.md` + `core/application-preparation/ats-playbooks.md` |
 | Company research / interview prep | — | `workflows/interview-prep.md` (template) |
 | Tracking | `jsa track add/update/list` (atomic writes, auto-backup) | — |
-| Follow-ups | `jsa followups` (stale applications + dated next actions); `jsa nudges` (outreach emails due a nudge) | `workflows/follow-ups.md` |
+| Follow-ups | `jsa followups` (stale applications + dated next actions); `jsa nudges` (outreach due a follow-up, LinkedIn or a verified email address) | `workflows/follow-ups.md` |
 | Thank-you queue, referrals | `jsa thanks add/list/approve/mark-sent`, `jsa referrals add/list` | `workflows/follow-ups.md` |
 | Reporting / history | `jsa report`, `history.jsonl` of every run | — |
 | Funnel and strategy | `jsa funnel` (reply and interview rates by split, no-reply warnings), `jsa variant pick`, fit-first score adjustment | `weekly-strategy` task proposes profile changes ([funnel.md](funnel.md)) |

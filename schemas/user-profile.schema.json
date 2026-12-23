@@ -361,7 +361,9 @@
           "properties": {
             "days_after_apply": {"type": "integer", "minimum": 1},
             "days_after_interview": {"type": "integer", "minimum": 1},
-            "max_followups": {"type": "integer", "minimum": 0}
+            "max_followups": {"type": "integer", "minimum": 0},
+            "nudge_interval_days": {"type": "integer", "minimum": 1, "description": "Days with no reply after the last contact before `jsa nudges` lists a person again. Default: days_after_apply, else 7."},
+            "max_nudges": {"type": "integer", "minimum": 0, "description": "Most follow-ups to one person, across LinkedIn and email; 0 turns them off. Default: max_followups, else 2."}
           }
         },
         "variants": {"type": "array", "description": "Cover-letter openings and outreach styles to test against each other. `jsa variant pick` takes the least-used one; `jsa funnel` compares them.", "items": {
@@ -428,12 +430,13 @@
         "morning_routine": {
           "type": "object", "additionalProperties": false,
           "properties": {
-            "applications_per_day": {"type": "integer", "minimum": 1, "maximum": 50, "description": "Submitted applications to aim for each run. Above 10 the routine works in batches of 10 and skips account-only sites."},
+            "applications_per_day": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Submitted applications to aim for each run. Above 10 the routine works in batches of 10 and skips account-only sites."},
             "emails_per_day": {"type": "integer", "minimum": 0, "maximum": 50},
             "linkedin_profile_visits": {"type": "integer", "minimum": 0, "maximum": 20},
             "linkedin_invites_per_run": {"type": "integer", "minimum": 0, "maximum": 25, "description": "Most connection requests a run. Roles it leaves out wait in `jsa to-send`. Default 20."},
             "outreach_contacts": {"enum": ["manager_and_recruiter", "recruiter_first"], "description": "manager_and_recruiter (default): the hiring manager and a recruiter for each role. recruiter_first: one person per role, the one most likely to reply."},
-            "cold_email": {"type": "boolean", "description": "false: no outreach email, nudges, address research or email queue, whatever the standing approvals say. Email is only a reply inside an existing thread. Default true."},
+            "cold_email": {"type": "boolean", "description": "false: no outreach email, address research or email queue, whatever the standing approvals say. Follow-ups go by LinkedIn, or by email only to a verified address. Other email is only a reply inside an existing thread. Default true."},
+            "skip_video_applications": {"type": "boolean", "description": "true: search and drafting drop any role whose application needs a video of the user, and log it as skipped. Default false."},
             "unknown_product": {"enum": ["hold", "omit"], "description": "A product on neither products_used list. hold (default): ask, and hold the application. omit: say nothing about it and submit; hold only when the form asks."},
             "bounce_stop_percent": {"type": "number", "minimum": 1, "maximum": 25},
             "sender_email": {"type": "string", "description": "The personal mailbox outreach is sent from, in Chrome. Never a work mailbox."},

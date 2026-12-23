@@ -713,7 +713,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(fn=cmd_track)
 
     add("followups", help="what needs a follow-up").set_defaults(fn=cmd_followups)
-    add("nudges", help="outreach emails due a follow-up nudge").set_defaults(fn=cmd_nudges)
+    add("nudges", help="outreach due a follow-up, by LinkedIn or a verified email address").set_defaults(fn=cmd_nudges)
     add("to-send", help="LinkedIn notes held for a later run, oldest first").set_defaults(fn=cmd_to_send)
 
     s = add("thanks", help="thank-you queue: add/list/approve/mark-sent")

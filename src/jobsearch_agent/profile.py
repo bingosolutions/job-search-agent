@@ -17,7 +17,7 @@ REQUIRED_APPROVALS = [
 MORNING_DEFAULTS = {"applications_per_day": 10, "emails_per_day": 35,
                     "linkedin_profile_visits": 10, "bounce_stop_percent": 10, "linkedin_invites_per_run": 20,
                     "outreach_contacts": "manager_and_recruiter", "cold_email": True, "unknown_product": "hold",
-                    "interview_booking": "ask"}
+                    "skip_video_applications": False, "interview_booking": "ask"}
 BUILTIN_CRITERIA = {"title", "content", "location", "compensation", "seniority",
                     "company", "travel", "arrangement", "industry"}
 
@@ -308,6 +308,10 @@ def summary_markdown(prof: dict) -> str:
     out += quality.summary_lines(prof)
     fu = ap.get("followup", {})
     out.append(f"- Follow up {fu.get('days_after_apply', 7)} days after applying, at most {fu.get('max_followups', 2)} times")
+    from .outreach import nudge_settings
+    every, most = nudge_settings(prof)
+    out.append(f"- Outreach follow-ups: every {every} days with no reply, at most {most}, LinkedIn first; "
+               "email only to a verified address")
     out.append("")
 
     out += ["## 7. Automation and permissions",
@@ -321,13 +325,16 @@ def summary_markdown(prof: dict) -> str:
         mr = {**MORNING_DEFAULTS, **au["morning_routine"]}
         email = (f"{mr['emails_per_day']} emails a day, stopping at {mr['bounce_stop_percent']:g}% bounces"
                  if mr["cold_email"] else
-                 "no cold email (email_outreach and follow_up_email are not used; email only replies in a thread)")
+                 "no cold email (email_outreach is not used; follow_up_email only to verified addresses; "
+                 "otherwise email only replies in a thread)")
         out.append(f"- Morning routine limits: {mr['applications_per_day']} applications a day; {email}; "
                    f"{mr['linkedin_profile_visits']} LinkedIn profile visits and {mr['linkedin_invites_per_run']} "
                    "connection requests a run")
         who = ("one person per role, recruiter first" if mr["outreach_contacts"] == "recruiter_first"
                else "the hiring manager and a recruiter for each role")
         out.append(f"- Morning routine outreach: {who}")
+        if mr["skip_video_applications"]:
+            out.append("- Skips any role whose application needs a video of you")
         if mr["interview_booking"] == "auto":
             cals = prof["user"].get("availability", {}).get("calendars", [])
             out.append("- Interviews: booked from a company's scheduling link at the earliest time that clears "

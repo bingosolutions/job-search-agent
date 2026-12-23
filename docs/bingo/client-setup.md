@@ -22,7 +22,7 @@ How Bingo Solutions installs and hands over the agent for one person. Everything
 The morning routine acts only on what the client pre-approves. Go through each one, say what it does in plain words, and record only the ones they say yes to:
 - `submit_clean_applications`: submit a form when every required field is answered from their profile.
 - `email_outreach`: email the recruiter and hiring manager for each submitted role, from their own mailbox.
-- `linkedin_outreach`: connection requests and messages, about 10 profile visits a run.
+- `linkedin_outreach`: connection requests and messages, follow-up messages to people who accepted included, about 10 profile visits a run.
 - `rejection_thank_you`: a fixed, polite reply to each clear no.
 
 Also agree on the daily limits in `automation.morning_routine` (applications, emails, LinkedIn visits, bounce stop). Start lower than the defaults. Explain what it never does, whatever they approve: captchas, accounts, passwords, arbitration, fees, current employers, invented facts ([safety.md](../safety.md)).
