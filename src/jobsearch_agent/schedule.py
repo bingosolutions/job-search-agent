@@ -196,7 +196,8 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
      page shows. Read the calendars {_list([c["name"] for c in av.get("calendars", [])])} with the calendar connector
      for those days, and save the busy events as JSON: [{{"start": "<ISO with offset>", "end": "...", "kind":
      "interview|work|other"}}], kind work for every event on a work calendar, interview for any other job interview,
-     and {{"date": "YYYY-MM-DD", "kind": "other"}} for an all-day event that means {name} is away.
+     and {{"date": "YYYY-MM-DD", "kind": "other"}} for an all-day event that means {name} is away, with "last_date":
+     "YYYY-MM-DD" (the last day away) when it covers more than one day. Save [] when every calendar is free.
    - Run `{jsa} slot-check --busy <file> --length <minutes> --offered <ISO time> ...`. It prints the earliest time
      inside the availability windows, not on a blocked date, with no overlap, {buffers["interviews"]} minutes clear of
      other interviews and {buffers["work"]} minutes clear of work appointments. Book exactly that time, entering only
@@ -213,7 +214,8 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
      --busy <file> --length 30 --before <deadline ISO>` and add a 30-minute block at the time it prints, plus an
      all-day event on the deadline's day, both in "{write_cal}" with the link and what is due. Skip a deadline that
      already has its all-day event there.
-   - The link has expired, slot-check passes no time, the times or their time zone can't be read, or the page asks
+   - The link has expired, any calendar listed above can't be read, slot-check gives an error or passes no time, the
+     offered times or their time zone can't be read, or the page asks
      for a sign-in, an account, a captcha or anything beyond name, email, phone and the time: book nothing, and list
      it under "Needs you first" with the link and the reason. Never guess.
    Never write to any other calendar; work calendars are read only. For a yes without a link, run {draft_reply}."""

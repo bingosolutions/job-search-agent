@@ -8,7 +8,7 @@ from pathlib import Path
 import jsonschema
 import yaml
 
-from . import paths, quality
+from . import interviews, paths, quality
 
 REQUIRED_APPROVALS = [
     "submit_application", "send_message", "contact_person",
@@ -95,6 +95,20 @@ def validate(profile: dict) -> list[str]:
                           "with write: true")
         if not profile["user"].get("availability", {}).get("windows"):
             errors.append("user/availability/windows: interview_booking auto needs the hours interviews may be booked")
+        if not profile["user"].get("availability", {}).get("timezone"):
+            errors.append("user/availability/timezone: interview_booking auto needs a named time zone, such as "
+                          "America/Chicago, so the hours stay right when the clocks change")
+    availability = profile["user"].get("availability", {})
+    if availability.get("timezone"):
+        try:
+            interviews.zone(availability["timezone"])
+        except ValueError as e:
+            errors.append(f"user/availability/timezone: {e}")
+    for blocked in availability.get("blocked_dates", []):
+        try:
+            interviews.date_range(blocked)
+        except ValueError as e:
+            errors.append(f"user/availability/blocked_dates: {blocked}: {e}")
 
     if profile["profile_status"] == "approved":
         blocking = [g for g in profile.get("gaps", []) if g.get("blocking")]

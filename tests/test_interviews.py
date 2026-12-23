@@ -233,6 +233,17 @@ def test_slot_check_needs_offsets_and_known_kinds():
         I.busy_events([{"date": "2026-03-02", "kind": "party"}])
 
 
+def test_busy_events_cover_every_day_away_and_refuse_what_is_unclear():
+    away = I.busy_events([{"date": "2026-03-02", "last_date": "2026-03-05", "kind": "other"}])
+    assert all(I.slot_problems(_at(d, "09:00"), 30, {**AV, "blocked_dates": []}, CHI, away, NOW) for d in (2, 3, 4, 5))
+    assert I.slot_problems(_at(6, "09:00"), 30, AV, CHI, away, NOW) == []
+    for bad in ({}, {"events": []}, [None], [{"date": "2026-03-02", "end": "2026-03-05", "kind": "other"}],
+                [{"start": "2026-03-02T09:00:00-06:00", "kind": "work"}], [{"date": None, "kind": "other"}],
+                [{"date": "2026-03-02"}], [{"date": "2026-03-05", "last_date": "2026-03-02", "kind": "other"}]):
+        with pytest.raises(ValueError):
+            I.busy_events(bad)
+
+
 def test_slot_check_cli(home, tmp_path, capsys):
     uid = install_example("new-grad-marketing")
     soon = (dt.datetime.now(CHI) + dt.timedelta(days=2)).replace(hour=9, minute=0, second=0, microsecond=0)
@@ -249,6 +260,8 @@ def test_slot_check_cli(home, tmp_path, capsys):
         run_cli("--user", uid, "slot-check", "--busy", str(busy), "--offered", soon.isoformat())
     with pytest.raises(SystemExit, match="either"):
         run_cli("--user", uid, "slot-check")
+    with pytest.raises(SystemExit, match="--busy"):
+        run_cli("--user", uid, "slot-check", "--offered", later.isoformat())
 
 
 def _booking(p, calendar="google_calendar", write=True):
@@ -263,6 +276,19 @@ def test_interview_booking_auto_needs_a_calendar_and_one_write_calendar(home):
     assert P.validate(_edit(uid, _booking)) == []
     assert any("integrations.calendar" in e for e in P.validate(_edit(uid, lambda p: _booking(p, "none"))))
     assert any("write: true" in e for e in P.validate(_edit(uid, lambda p: _booking(p, write=False))))
+
+
+def test_interview_booking_auto_needs_a_known_timezone_and_real_blocked_dates(home):
+    uid = install_example("new-grad-marketing")
+
+    def problems(**availability):
+        def change(p):
+            _booking(p)
+            p["user"]["availability"].update(availability)
+        return P.validate(_edit(uid, change))
+    assert any("timezone" in e for e in problems(timezone=""))
+    assert any("Unknown timezone" in e for e in problems(timezone="America/Nowhere"))
+    assert len(problems(timezone="America/Chicago", blocked_dates=["2026-12-26..2026-12-24", "2026-02-30"])) == 2
 
 
 def test_morning_routine_books_from_a_scheduling_link_when_auto(home):

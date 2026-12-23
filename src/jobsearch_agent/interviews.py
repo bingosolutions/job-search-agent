@@ -301,26 +301,44 @@ def aware(text: str, what: str) -> dt.datetime:
     return t
 
 
+def date_range(text: str) -> tuple[dt.date, dt.date]:
+    """The first and last day of a blocked_dates entry: YYYY-MM-DD, or YYYY-MM-DD..YYYY-MM-DD."""
+    first, _, last = text.partition("..")
+    start, end = dt.date.fromisoformat(first), dt.date.fromisoformat(last or first)
+    if end < start:
+        raise ValueError(f"'{text}' ends before it starts")
+    return start, end
+
+
 def _blocked(day: dt.date, blocked_dates: list[str]) -> bool:
-    for b in blocked_dates:
-        first, _, last = b.partition("..")
-        if dt.date.fromisoformat(first) <= day <= dt.date.fromisoformat(last or first):
-            return True
-    return False
+    return any(first <= day <= last for first, last in map(date_range, blocked_dates))
 
 
 def busy_events(items: list[dict]) -> list[dict]:
-    """Calendar events as {start, end, kind}. An item with only a "date" blocks that whole day."""
+    """Calendar events as {start, end, kind}, or {date, last_date, kind} for whole days.
+
+    Anything unclear raises, because an event read wrong would count as free time.
+    """
+    if not isinstance(items, list):
+        raise ValueError("The busy events must be a JSON list ([] when every calendar is free).")
     out = []
     for e in items:
-        kind = e.get("kind", "other")
-        if kind not in ("interview", "work", "other"):
-            raise ValueError(f"Busy event kind '{kind}' must be interview, work or other.")
+        keys = set(e) if isinstance(e, dict) else set()
+        if keys not in ({"start", "end", "kind"}, {"date", "kind"}, {"date", "last_date", "kind"}) \
+                or not all(isinstance(v, str) for v in e.values()):
+            raise ValueError(f"Busy event {json.dumps(e)} must be {{start, end, kind}} or {{date, kind}}, with "
+                             "last_date for more than one day.")
+        if e["kind"] not in ("interview", "work", "other"):
+            raise ValueError(f"Busy event kind '{e['kind']}' must be interview, work or other.")
         if "date" in e:
-            out.append({"date": dt.date.fromisoformat(e["date"]), "kind": kind})
+            start, end = dt.date.fromisoformat(e["date"]), dt.date.fromisoformat(e.get("last_date", e["date"]))
+            event = {"date": start, "last_date": end, "kind": e["kind"]}
         else:
             start, end = aware(e["start"], "Busy event start"), aware(e["end"], "Busy event end")
-            out.append({"start": start, "end": end, "kind": kind})
+            event = {"start": start, "end": end, "kind": e["kind"]}
+        if end < start:
+            raise ValueError(f"Busy event {json.dumps(e)} ends before it starts.")
+        out.append(event)
     return out
 
 
@@ -344,7 +362,7 @@ def slot_problems(start: dt.datetime, length: int, av: dict, tz, busy: list[dict
     buffers = {**BUFFER_DEFAULTS, **av.get("buffer_minutes", {})}
     for e in busy:
         if "date" in e:
-            if e["date"] == local.date():
+            if e["date"] <= local.date() <= e["last_date"]:
                 problems.append(f"{e['kind']} event all day")
             continue
         pad = dt.timedelta(minutes={"interview": buffers["interviews"], "work": buffers["work"]}.get(e["kind"], 0))
