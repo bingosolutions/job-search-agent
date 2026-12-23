@@ -39,8 +39,8 @@ For each item:
 The `status` field holds only the status word. Its date goes in `status_date`, and all details go in `notes`.
 
 ## Outreach nudges
-`jsa nudges` lists people in `outreach.csv` contacted on LinkedIn or by email `followup.nudge_interval_days`+ days ago (counted from the last send; default `days_after_apply`, else 7) with no answer, one entry per person, each with its `channel` (`linkedin` or `email`) and its nudge number up to `followup.max_nudges` (default `max_followups`, else 2), counted across both channels.
-- LinkedIn is the channel whenever the person was reached there.
+`jsa nudges` lists people in `outreach.csv` contacted on LinkedIn or by email `followup.nudge_interval_days`+ days ago (counted from the last send; default `days_after_apply`, else 7) with no answer, one entry per person, each with its `channel` (`linkedin` or `email`) and its nudge number up to `followup.max_nudges` (default `max_followups`, else 2), counted across every channel, also one the row names differently.
+- LinkedIn is the channel whenever the person was reached there. The morning routine sends at most 20 LinkedIn follow-ups a run, and one that is more than 21 days overdue is dropped.
 - Email is used only when the address is verified: an `outreach.csv` row for it has `verified` set to `published` (found on the company site, the posting or the person's own public page) or `wrote first` (the person emailed first). A guessed or pattern-built address has a blank `verified` and is never nudged.
 - No one is nudged unless the role's tracker row is `applied`. When the outreach row spells the role differently, an `applied` row at the company still counts if no role there has moved on, and the entry says `"matched": "company"`. Nobody at the company gets one once anyone there replied or said no, and none follows a row whose status or date can't be read. A bounced address gets no email nudge.
 

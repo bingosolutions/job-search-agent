@@ -22,7 +22,7 @@ It needs Claude in Chrome, with you signed in to LinkedIn and to the personal ma
 
 ### Follow-ups
 Every run follows up with people who got outreach for a role you applied to and have not answered. `jsa nudges` lists them from `outreach.csv`, one entry per person, each marked `"channel": "linkedin"` or `"channel": "email"` with its count (`"nudge": "1 of 2"`):
-- **LinkedIn first.** Anyone reached on LinkedIn (status `sent`) gets a short message in the existing thread once they have accepted. A pending invite gets nothing, never InMail.
+- **LinkedIn first.** Anyone reached on LinkedIn (status `sent`) gets a short message in the existing thread once they have accepted. A pending invite gets nothing, never InMail. At most 20 go out a run, and one more than 21 days overdue is dropped.
 - **Email only to verified addresses.** An email follow-up goes only to an address whose `outreach.csv` row has `verified` set to `published` (found on the company site, the posting or the person's own page) or `wrote first` (the person emailed first). A guessed or pattern-built address is never followed up, and neither is a row from before the column existed.
 - **When.** The role's tracker row must still be `applied`, nobody at the company may have replied or said no, and the last contact must be `followup.nudge_interval_days` (default 7) or more days ago. After `followup.max_nudges` (default 2) follow-ups, counted across both channels, the person is never contacted again.
 

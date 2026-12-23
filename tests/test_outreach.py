@@ -87,6 +87,23 @@ def test_linkedin_contacts_get_two_nudges_seven_days_apart():
     assert _due([li("2026-03-01", "sent"), li("2026-03-06", "nudge"), li("2026-03-12", "nudge")]) == []
 
 
+def test_a_linkedin_follow_up_long_overdue_is_dropped():
+    li = lambda date: _row(date, "sent", channel="linkedin")
+    last = TODAY - dt.timedelta(days=7 + O.NUDGE_LATE_DAYS)
+    assert len(_due([li(last.isoformat())])) == 1
+    assert _due([li((last - dt.timedelta(days=1)).isoformat())]) == []
+
+
+@pytest.mark.parametrize("channel", ["message", "InMail", "", "Email (Gmail)"])
+def test_a_nudge_on_an_unknown_channel_still_counts(channel):
+    first = _row("2026-03-01", "sent", channel="linkedin")
+    assert _due([first, _row("2026-03-19", "nudge", channel=channel)]) == []  # too soon
+    [d] = _due([first, _row("2026-03-08", "nudge", channel=channel)])
+    assert (d["channel"], d["nudge"]) == ("linkedin", "2 of 2")
+    assert _due([first, _row("2026-03-06", "nudge", channel=channel), _row("2026-03-10", "nudge", channel=channel)]) == []
+    assert _due([_row("2026-03-01", "sent", channel=channel)]) == []  # no known way to reach them
+
+
 def test_one_entry_per_person_and_linkedin_comes_first():
     [d] = _due([_row("2026-03-01", "sent"), _row("2026-03-02", "sent", channel="linkedin")])
     assert d["channel"] == "linkedin" and d["first_sent"] == "2026-03-01" and d["last_sent"] == "2026-03-02"
@@ -275,6 +292,7 @@ def test_morning_routine_outreach_steps(home):
     assert "Reply in the existing thread in Gmail (signed in as jordan@example.com)" in flat
     assert "counts toward the day's email limit" in flat and "never email a guessed or pattern-built address" in flat
     assert "If the invite is still pending, send nothing, never InMail" in flat
+    assert f"send at most {O.LINKEDIN_NUDGES_PER_RUN} of these follow-ups a run" in flat
     assert "older than 21 days once" in flat and 'status nudge and "follow-up <n> of <max>"' in flat
     assert "Draft each LinkedIn follow-up" not in flat and 'matched "company" means' in flat and "Draft each email follow-up" not in flat
     assert '"Follow-ups" (who got one, by which channel' in flat

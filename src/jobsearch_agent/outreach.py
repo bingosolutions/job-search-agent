@@ -26,6 +26,8 @@ REFERRAL_COLUMNS = ["date", "company", "role", "person", "title", "link", "statu
 # Tracker statuses after which a nudge is never right: an answer came, or the role is over.
 _TRACKER_STOP = {"interviewing", "offer", "accepted", "closed", "withdrawn", "on-hold", "skipped"}
 HOLD_DAYS = 14  # a held LinkedIn note older than this is dropped, not sent
+LINKEDIN_NUDGES_PER_RUN = 20
+NUDGE_LATE_DAYS = 21  # a LinkedIn follow-up this many days overdue is dropped, not sent
 
 
 def read_rows(path: Path) -> list[dict]:
@@ -99,6 +101,8 @@ def nudges_due(outreach: list[dict], tracker_rows: list[dict], prof: dict, today
 
     `gone` holds (person, company) pairs known to have left the company (people.gone).
 
+    A LinkedIn contact drops off once the follow-up is NUDGE_LATE_DAYS overdue, so an old list is never messaged.
+
     Fails closed: a person with an unknown status or an unreadable date is never nudged.
     """
     today = today or dt.date.today()
@@ -125,7 +129,8 @@ def nudges_due(outreach: list[dict], tracker_rows: list[dict], prof: dict, today
             continue
         if company in answered or (person, company) in gone:
             continue
-        sends = [r for r in rows if _status(r) in ("sent", "nudge") and (_linkedin(r) or _email(r))]
+        # Every send counts toward the wait and the cap, also one logged under an unknown channel.
+        sends = [r for r in rows if _status(r) in ("sent", "nudge")]
         dates = [_date(r.get("date")) for r in sends]
         if not sends or None in dates:
             continue
@@ -148,6 +153,8 @@ def nudges_due(outreach: list[dict], tracker_rows: list[dict], prof: dict, today
             continue
         linkedin = [r for r in sends if _linkedin(r) and r.get("address or link")]
         if linkedin:
+            if (today - max(dates)).days > wait + NUDGE_LATE_DAYS:
+                continue
             channel, address, verified = "linkedin", linkedin[0]["address or link"], ""
         else:
             # An address counts as verified when any row for this person flags that same address.
@@ -330,7 +337,8 @@ def nudge_send(jsa: str, sender: str, cold_email: bool = True) -> dict[str, tupl
    thread: 2-3 sentences, still interested in the role, one headline number, a simple ask (a quick call, or who to
    talk to). Run `{jsa} draft-check <file>` on it first. If the invite is still pending, send nothing, never InMail,
    and leave it for the next run; list a pending invite older than 21 days once under "Follow-ups" and then stop.
-   Messages are not connection requests, but keep them human-paced and stop LinkedIn at any warning or limit page.
+   Messages are not connection requests, but send at most {LINKEDIN_NUDGES_PER_RUN} of these follow-ups a run, human-paced, and leave the
+   rest for the next run. Stop LinkedIn at any warning or limit page.
    {log}""",
             "Draft each LinkedIn follow-up message, once: skip any drafted in an earlier report"),
         "email": (
