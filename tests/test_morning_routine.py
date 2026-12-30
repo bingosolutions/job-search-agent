@@ -231,3 +231,97 @@ def test_skip_video_applications_drops_video_roles_as_skipped(home):
     assert "each role skipped because it needs a video" in text
     dry = _render_with(uid, dry_run=True, skip_video_applications=True)
     assert "--status skipped" not in dry and 'close the tab and list it under "Not prepared and why"' in dry
+
+
+def test_keep_going_until_target_widens_before_stopping(home):
+    uid = install_example("new-grad-marketing")
+    off = _render_with(uid, applications_per_day=30)
+    assert "Never stop short" not in off and "lists over_limits for (pay floor, years asked)" in off
+    text = _render_with(uid, applications_per_day=30, keep_going_until_target=True)
+    assert "Never stop short of 30 while an eligible posting is left" in text
+    order = [text.index(s) for s in ("a. tracker rows still new, then every row of", "b. the careers page", "c. web searches of public ATS boards",
+                                     "d. the same searches for other names", "e. the LinkedIn searches from step 3")]
+    assert order == sorted(order)
+    assert "Widening never loosens a rule, a profile limit or a LinkedIn limit" in text
+    assert "Count only roles submitted (the run log" in text and "a short day is reported, never padded" in text
+    assert "at most 10 profile visits and 20 connection requests a run" in text
+    small = _render_with(uid, applications_per_day=5, keep_going_until_target=True)
+    assert "while fewer than 5 count, come back here and take the next roles through steps 6 to 8" in small
+    assert "Drop any posting with over_limits (pay floor, years asked), whatever its verdict" in off
+    assert "Never stop short of 5" in small and "when it is under 5, what stopped the run" in small
+    # A run that can't submit still has an end.
+    dry = _render_with(uid, dry_run=True, applications_per_day=30, keep_going_until_target=True)
+    assert "Count only roles filled up to Submit in this run" in dry
+
+
+def test_commission_only_rule_follows_the_option(home):
+    uid = install_example("new-grad-marketing")
+    assert "ommission-only jobs" not in _render_with(uid)
+    assert "No commission-only jobs." in _render_with(uid, commission_only="never")
+    _edit(uid, lambda p: p["evaluation"].__setitem__("hard_filters", []))
+    assert "apply only when the job is W-2" in _render_with(uid, commission_only="w2_only")
+
+
+def test_platform_terms_are_accepted_only_where_approved(home):
+    uid = install_example("new-grad-marketing")
+    assert "accept an arbitration agreement, or pay a fee" in _render_with(uid)
+    options = {"approved_terms_platforms": ["ExampleHire"]}
+    text = _render_with(uid, **options)
+    assert "Approved platform terms: ExampleHire." in text and "still stops the form" in text
+    assert "accept an arbitration agreement (one exception: approved platform terms, below), or pay a fee" in text
+    assert "ExampleHire" not in _render_with(uid, dry_run=True, **options)
+    _edit(uid, lambda p: p["permissions"].__setitem__("standing_approvals", ["linkedin_outreach"]))
+    assert "ExampleHire" not in render("morning-routine", uid)
+
+
+def _evaluate(prof, description="Entry level marketing.", **fields):
+    return evaluate(jobs.normalize({"id": "x", "title": "Marketing Coordinator", "company": "Acme",
+                                    "location": "Chicago, IL", "description": description, **fields}), prof)
+
+
+@pytest.mark.parametrize("rule,description,excluded,unknown", [
+    ("filters", "Straight commission, 1099.", False, False),
+    ("never", "This is a commission-only role on a W-2.", True, False),
+    ("never", "Base salary plus commission. Not commission-only.", False, False),
+    ("never", "This isn't a commission-only role; base plus bonus.", False, False),
+    ("never", "A salary rather than commission-only pay.", False, False),
+    ("never", "No base, 100 percent commission.", True, False),
+    ("never", "We do not offer commission-only pay.", False, False),
+    ("never", "Not a\n100% commission role.", False, False),
+    ("never", "No salary: 100% commission.", True, False),
+    ("never", "Straight-commission pay.", True, False),
+    ("never", "Commission-based only.", True, False),
+    ("w2_only", "100% commission, W-2 employee, not a 1099.", False, False),
+    ("w2_only", "Commission only, independent contractor.", True, False),
+    ("w2_only", "Commission only, W2 or 1099.", False, True),
+    ("w2_only", "Commission only.", False, True),
+    ("w2_only", "Base salary, 1099 contract.", False, False),
+])
+def test_commission_only_postings(home, rule, description, excluded, unknown):
+    prof = P.load(paths.profile_path(install_example("new-grad-marketing")))
+    prof["evaluation"]["hard_filters"] = []
+    prof["automation"]["morning_routine"] = {"commission_only": rule}
+    result = _evaluate(prof, description)
+    assert any("commission-only" in e for e in result["excluded_because"]) == excluded
+    assert any("W-2 or 1099 not stated" in u for u in result["unknowns"]) == unknown
+
+
+def test_job_fields_override_the_commission_wording(home):
+    prof = P.load(paths.profile_path(install_example("new-grad-marketing")))
+    prof["evaluation"]["hard_filters"] = []
+    prof["automation"]["morning_routine"] = {"commission_only": "w2_only"}
+    assert _evaluate(prof, commission_only=True, worker_type="1099")["excluded_because"]
+    known = _evaluate(prof, "Commission only.", worker_type="w2")
+    assert not known["excluded_because"] and not any("1099" in u for u in known["unknowns"])
+
+
+def test_over_limits_lists_the_pay_floor_and_years_cap(home):
+    prof = P.load(paths.profile_path(install_example("new-grad-marketing")))
+    prof["evaluation"]["hard_filters"] = []
+    prof["objectives"]["seniority"].update(max_years_required=2, stretch_years=1)
+    prof["objectives"]["compensation"] = {"base_min": 40000, "period": "year"}
+    assert _evaluate(prof)["over_limits"] == []  # nothing stated, nothing held against it
+    assert _evaluate(prof, years_required=3, pay_max=40000, pay_period="year")["over_limits"] == []
+    assert _evaluate(prof, "Entry level marketing, $2,000 per week.")["over_limits"] == []
+    past = _evaluate(prof, years_required=4, pay_max=39000, pay_period="year")
+    assert past["verdict"] != "excluded" and len(past["over_limits"]) == 2

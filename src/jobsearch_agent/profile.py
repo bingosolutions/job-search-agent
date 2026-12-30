@@ -9,6 +9,7 @@ import jsonschema
 import yaml
 
 from . import interviews, paths, quality
+from .evaluate import says_commission_only
 
 REQUIRED_APPROVALS = [
     "submit_application", "send_message", "contact_person",
@@ -17,7 +18,8 @@ REQUIRED_APPROVALS = [
 MORNING_DEFAULTS = {"applications_per_day": 10, "emails_per_day": 35,
                     "linkedin_profile_visits": 10, "bounce_stop_percent": 10, "linkedin_invites_per_run": 20,
                     "outreach_contacts": "manager_and_recruiter", "cold_email": True, "unknown_product": "hold",
-                    "skip_video_applications": False, "interview_booking": "ask"}
+                    "skip_video_applications": False, "interview_booking": "ask",
+                    "keep_going_until_target": False, "commission_only": "filters", "approved_terms_platforms": []}
 BUILTIN_CRITERIA = {"title", "content", "location", "compensation", "seniority",
                     "company", "travel", "arrangement", "industry"}
 
@@ -85,6 +87,12 @@ def validate(profile: dict) -> list[str]:
         errors.append("automation/morning_routine: standing email approvals need sender_email")
 
     au = profile.get("automation", {})
+    if au.get("morning_routine", {}).get("commission_only") == "w2_only":
+        for rule in profile["evaluation"].get("hard_filters", []):
+            values = rule.get("value") if isinstance(rule.get("value"), list) else [rule.get("value")]
+            if rule["op"] == "contains_any" and any(says_commission_only(str(v)) for v in values):
+                errors.append("evaluation/hard_filters: a filter drops every commission-only posting, so "
+                              "commission_only: w2_only would do nothing; remove those phrases or the option")
     if au.get("morning_routine", {}).get("interview_booking") == "auto":
         cals = profile["user"].get("availability", {}).get("calendars", [])
         writes = [c for c in cals if c.get("write")]
@@ -335,6 +343,14 @@ def summary_markdown(prof: dict) -> str:
         out.append(f"- Morning routine outreach: {who}")
         if mr["skip_video_applications"]:
             out.append("- Skips any role whose application needs a video of you")
+        if mr["keep_going_until_target"]:
+            out.append("- Keeps going, searching wider, until the daily target is met or no eligible posting is left")
+        if mr["commission_only"] != "filters":
+            out.append("- Commission-only roles: " + ("only when the job is W-2" if mr["commission_only"] == "w2_only"
+                                                      else "never"))
+        if mr["approved_terms_platforms"]:
+            out.append("- May accept the platform's own terms, arbitration included, when it submits on: "
+                       f"{', '.join(mr['approved_terms_platforms'])}")
         if mr["interview_booking"] == "auto":
             cals = prof["user"].get("availability", {}).get("calendars", [])
             out.append("- Interviews: booked from a company's scheduling link at the earliest time that clears "

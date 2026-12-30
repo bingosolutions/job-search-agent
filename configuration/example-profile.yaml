@@ -64,7 +64,7 @@ objectives:
   content_keywords:                                        # signals of the work you want / don't want
     prefer: [renewals, expansion, customer relationships, upsell]
     avoid: [cold calling, 100% commission]
-  seniority: {levels: [mid, senior], max_years_required: 7, stretch_years: 2}
+  seniority: {levels: [mid, senior], max_years_required: 7, stretch_years: 2}   # the morning routine never fills its target past 7 + 2
   employment_types: [full_time]
   work_arrangements: [remote, hybrid]
   locations:
@@ -144,6 +144,11 @@ automation:
   schedules:
     - {task: daily-search, when: "weekdays 8am", enabled: true}
   notify: only_on_change        # only_on_change | always | never
+  morning_routine:              # optional; every option is in docs/scheduled-tasks.md
+    applications_per_day: 10
+    keep_going_until_target: false   # true: widen the search before stopping short of the target
+    commission_only: filters         # filters (hard_filters decide) | w2_only | never
+    approved_terms_platforms: []     # platforms whose own terms, arbitration included, you have read and approved
   integrations: {email: none, calendar: none, browser: builtin_browser, documents: docx}
 
 strategy:                       # optional; see docs/funnel.md

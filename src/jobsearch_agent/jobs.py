@@ -20,8 +20,8 @@ def strip_html(text: str | None) -> str:
 
 
 _MONEY = r"[$£€]\s?(\d{1,3}(?:[,.]\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?)\s?([kK])?"
-_RANGE = re.compile(_MONEY + r"\s*(?:-|–|—|to)\s*" + _MONEY + r"(?:\s*(?:/|per|an?)\s*(hour|hr|year|yr|annum|day|month))?")
-_SINGLE = re.compile(_MONEY + r"(?:\s*(?:/|per|an?)\s*(hour|hr|year|yr|annum|day|month))?")
+_RANGE = re.compile(_MONEY + r"\s*(?:-|–|—|to)\s*" + _MONEY + r"(?:\s*(?:/|per|an?)\s*(hour|hr|year|yr|annum|day|week|wk|month))?")
+_SINGLE = re.compile(_MONEY + r"(?:\s*(?:/|per|an?)\s*(hour|hr|year|yr|annum|day|week|wk|month))?")
 
 
 def _num(amount: str, k: str | None) -> float:
@@ -35,7 +35,7 @@ def _num(amount: str, k: str | None) -> float:
 def _period(word: str | None, value: float) -> str:
     if word:
         w = word.lower()
-        return {"hr": "hour", "yr": "year", "annum": "year"}.get(w, w)
+        return {"hr": "hour", "yr": "year", "wk": "week", "annum": "year"}.get(w, w)
     return "hour" if value < 500 else "year"
 
 
