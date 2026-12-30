@@ -335,14 +335,15 @@ def needs_video(job: dict) -> bool:
 
 
 # Phrases that say the job pays nothing but commission.
-_COMMISSION_ONLY = re.compile(r"\b(100 ?(%|percent) commission|commissions?([- ]based)?[- ]only"
+_COMMISSION_ONLY = re.compile(r"\b(100\s?(%|percent)\s+commission|commissions?([- ]based)?[- ]only"
                               r"|(straight|fully|purely)[- ]commission)", re.I)
-_NEGATED = re.compile(r"(\b(not|no|non|never|without|rather than|instead of)|n['’]t)[ -]+((a|an|on|strictly) )?$", re.I)
+_NEGATED = re.compile(r"(\b(not|no|non|never|without|rather than|instead of)|n['’]t)[\s-]+"
+                      r"((a|an|on|just|strictly|offer|pay|paid|have|any)\s+){0,3}$", re.I)
 _NOT_1099 = re.compile(r"\b(not|no|never)( an?)? (1099|independent contractor)", re.I)
 
 
 def says_commission_only(text: str) -> bool:
-    return any(not _NEGATED.search(text[max(0, m.start() - 30):m.start()]) for m in _COMMISSION_ONLY.finditer(text))
+    return any(not _NEGATED.search(text[max(0, m.start() - 40):m.start()]) for m in _COMMISSION_ONLY.finditer(text))
 
 
 def commission_only(job: dict) -> bool:
