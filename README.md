@@ -32,6 +32,17 @@ application:
 ```
 LinkedIn follow-ups go out under the `linkedin_outreach` standing approval and email ones under `follow_up_email`; without them the run drafts each one once. With `cold_email: false` the email ones still go to verified addresses.
 
+### Daily target and fit limits
+```yaml
+automation:
+  morning_routine:
+    applications_per_day: 25
+    keep_going_until_target: true    # widen the search before stopping short; default false
+    commission_only: w2_only         # filters (default) | w2_only | never
+    approved_terms_platforms: []     # platforms whose own terms you have read and approved
+```
+The pay floor is `objectives.compensation.base_min`; the most years a posting may ask is `objectives.seniority.max_years_required` plus `stretch_years`. The run never fills its target with a posting past either one. Details: [docs/scheduled-tasks.md](docs/scheduled-tasks.md#morning-routine-options).
+
 ### Video applications
 Set `automation.morning_routine.skip_video_applications: true` (default `false`) to drop every role whose application needs a video of you: a recorded introduction, a one-way video interview, a link to a short video. `jsa evaluate` excludes a posting whose JSON has `"video_required": true` or whose description asks for one, and a form that turns out to ask for a video is stopped, set to tracker status `skipped`, and listed under "Not prepared and why" in the report. It never shows up as something you need to do and never counts toward the day's target.
 

@@ -334,6 +334,45 @@ def needs_video(job: dict) -> bool:
     return bool(_VIDEO.search(job.get("description") or ""))
 
 
+# Phrases that say the job pays nothing but commission.
+COMMISSION_ONLY = re.compile(r"(?<!not )(?<!not a )(?<!never )(?<!no )"
+                             r"\b(100% commission|(commission|commissions)[- ]only|(straight|fully|purely) commission)", re.I)
+_NOT_1099 = re.compile(r"\b(not|no|never)( an?)? (1099|independent contractor)", re.I)
+
+
+def commission_only(job: dict) -> bool:
+    """True when the job pays commission only: the commission_only field, else the description."""
+    if job.get("commission_only") is not None:
+        return bool(job["commission_only"])
+    return bool(COMMISSION_ONLY.search(job.get("description") or ""))
+
+
+def worker_type(job: dict) -> str | None:
+    """"w2" or "1099": the worker_type field, else the description; None when it says neither, or both."""
+    if job.get("worker_type"):
+        return job["worker_type"]
+    text = _NOT_1099.sub(" ", job.get("description") or "")
+    w2 = re.search(r"\bw-?2\b", text, re.I)
+    contractor = re.search(r"\b1099\b|\bindependent contractor", text, re.I)
+    if bool(w2) == bool(contractor):
+        return None
+    return "w2" if w2 else "1099"
+
+
+def over_limits(job: dict, prof: dict) -> list[str]:
+    """Why a job is past the profile's pay floor or years cap. It lowers the score; it does not exclude the job."""
+    out = []
+    pay, why = c_compensation(job, prof)
+    if pay == 0:
+        out.append(why)
+    sen, yrs = prof["objectives"].get("seniority", {}), job.get("years_required")
+    if yrs is not None and sen.get("max_years_required") is not None:
+        most = sen["max_years_required"] + (sen.get("stretch_years") or 0)
+        if yrs > most:
+            out.append(f"asks {yrs:g} yrs, over your limit of {most:g}")
+    return out
+
+
 def evaluate(job: dict, prof: dict, fit_stats: dict | None = None) -> dict:
     """fit_stats: observed reply rates from `funnel.fit_stats`, for the fit-first adjustment."""
     from .funnel import fit_adjustments
@@ -357,8 +396,18 @@ def evaluate(job: dict, prof: dict, fit_stats: dict | None = None) -> dict:
     for rule in ev.get("hard_filters", []):
         if rule_matches(rule, job):
             excluded.append(_rule_text(rule))
-    if prof.get("automation", {}).get("morning_routine", {}).get("skip_video_applications") and needs_video(job):
+    options = prof.get("automation", {}).get("morning_routine", {})
+    if options.get("skip_video_applications") and needs_video(job):
         excluded.append("the application needs a video of you (skip_video_applications)")
+    commission_rule = options.get("commission_only", "filters")
+    check_worker_type = False
+    if commission_rule != "filters" and commission_only(job):
+        if commission_rule == "never":
+            excluded.append("commission-only pay (commission_only: never)")
+        elif worker_type(job) == "1099":
+            excluded.append("commission-only pay on a 1099 (commission_only: w2_only)")
+        else:
+            check_worker_type = worker_type(job) is None
 
     breakdown, unknowns, total_w, acc = [], [], 0.0, 0.0
     for crit in ev["criteria"]:
@@ -389,6 +438,8 @@ def evaluate(job: dict, prof: dict, fit_stats: dict | None = None) -> dict:
     for key, missing, text in checks:
         if missing and key not in unknown_text:
             unknowns.append(text)
+    if check_worker_type:
+        unknowns.append("commission-only pay: W-2 or 1099 not stated")
 
     raw = 10 * acc / total_w if total_w else 0.0
     weighted = raw
@@ -418,5 +469,6 @@ def evaluate(job: dict, prof: dict, fit_stats: dict | None = None) -> dict:
         verdict = "weak"
     return {"title": job.get("title"), "company": job.get("company"), "url": job.get("url"),
             "rule_score": score, "weighted_score": round(weighted, 2), "verdict": verdict, "excluded_because": excluded,
+            "over_limits": over_limits(job, prof),
             "breakdown": breakdown, "adjustments_and_caps": notes, "unknowns": unknowns,
             "verified": bool(job.get("verified"))}

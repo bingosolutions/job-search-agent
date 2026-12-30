@@ -24,6 +24,15 @@ Scheduled runs are unattended, so they can't ask for approval. They may also run
 | `weekly-strategy` | Engine | Runs `funnel --save`, compares groups, writes `reports/<date>-strategy.md` with proposed profile changes; never edits the profile |
 | `morning-routine` | Engine, Claude in Chrome, the personal mailbox signed in | Picks the day's roles, applies, does LinkedIn and email outreach to the recruiter and hiring manager, records answers; acts only on `permissions.standing_approvals` |
 
+## Daily target and fit limits (morning routine)
+The user sets these in the profile; the rendered prompt carries them, so never hand-edit an installed task.
+- **Target.** `automation.morning_routine.applications_per_day` is the number of submitted applications to aim for. With `keep_going_until_target: true` the run does not stop short of it while an eligible posting is left. Before it stops it widens the search, in this order: every `discover` row, every target, competitor and configured careers page, web searches of public ATS boards by title and query, other names for the same work, then a week of LinkedIn searches. LinkedIn limits stay the same, and the count is never padded.
+- **Eligible.** The posting is new, needs no account sign-in, `jsa evaluate` does not exclude it, and its `over_limits` is empty: top posted pay reaches `objectives.compensation.base_min`, and the years asked are within `objectives.seniority.max_years_required` plus `stretch_years`. Missing pay or years never counts against a posting. To take a looser fit, change those two values.
+- **Commission-only pay.** `commission_only: w2_only` allows it on a W-2 only; `never` drops it.
+- **Platform terms.** `approved_terms_platforms` names the application platforms whose own terms, arbitration included, the user has read and approved. Any other arbitration agreement still stops the form. See [safety.md](../docs/safety.md#standing-approvals-morning-routine-only).
+
+Options and defaults: [scheduled-tasks.md](../docs/scheduled-tasks.md#morning-routine-options).
+
 ## Not supported unattended
 Without a standing approval for the morning routine, these always need the user present:
 - submitting applications

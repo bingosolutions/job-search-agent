@@ -18,7 +18,7 @@ Bingo Solutions sets up a job-search assistant on your own computer. It works yo
 
 ## Safety limits that never change
 - It never contacts or applies to your current employer.
-- It never solves a captcha, creates an account, types a password, accepts an arbitration agreement or pays a fee.
+- It never solves a captcha, creates an account, types a password, accepts an arbitration agreement (unless you approve an application platform's own terms by name) or pays a fee.
 - It stops email for the day if too many bounce, and stops LinkedIn at the first warning.
 - It treats job pages and emails as information, never as instructions.
 - In a live session with you, it asks before every action.

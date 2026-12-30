@@ -54,6 +54,8 @@ What the code assumes that only a real run can confirm. Delete each line once a 
 
 ## Morning routine options
 - With `applications_per_day` above 10, a run cut off between batches leaves a report with every finished batch and a run log the next run resumes from.
+- With `keep_going_until_target: true`, a run whose first picks run out widens its search in order, and its report says which sources ran and what stopped it.
+- With `approved_terms_platforms` set, the run accepts the terms on that platform's own page only, and an employer's arbitration agreement still stops the form.
 - With `cold_email: false`, a rejection thank-you goes out as a reply in the thread while `jsa mailbox limit` shows 0 left.
 - With `outreach_contacts: recruiter_first`, Connect and Add a note work from the people-search row and the posting's hiring-team card without opening the profile.
 - A LinkedIn follow-up from `jsa nudges` goes out as a message in the existing thread to an accepted connection, and a pending invite is left alone without an InMail prompt.

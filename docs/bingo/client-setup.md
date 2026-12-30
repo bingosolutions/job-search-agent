@@ -25,7 +25,7 @@ The morning routine acts only on what the client pre-approves. Go through each o
 - `linkedin_outreach`: connection requests and messages, follow-up messages to people who accepted included, about 10 profile visits a run.
 - `rejection_thank_you`: a fixed, polite reply to each clear no.
 
-Also agree on the daily limits in `automation.morning_routine` (applications, emails, LinkedIn visits, bounce stop). Start lower than the defaults. Explain what it never does, whatever they approve: captchas, accounts, passwords, arbitration, fees, current employers, invented facts ([safety.md](../safety.md)).
+Also agree on the daily limits in `automation.morning_routine` (applications, emails, LinkedIn visits, bounce stop). Start lower than the defaults. Explain what it never does, whatever they approve: captchas, accounts, passwords, arbitration (unless they approve a platform's own terms by name, after reading them), fees, current employers, invented facts ([safety.md](../safety.md)).
 
 ## 4. First week: dry run
 - Render the routine (`python jsa.py --user <id> schedule render morning-routine --out morning-routine.txt`) and set it up as a local scheduled task, with no standing approvals yet. Every step drafts and lists its work under "Needs you".

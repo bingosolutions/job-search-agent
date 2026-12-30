@@ -178,7 +178,7 @@
           "type": "object", "additionalProperties": false,
           "properties": {
             "levels": {"type": "array", "items": {"enum": ["intern", "entry", "associate", "mid", "senior", "lead", "manager", "director", "vp", "executive"]}},
-            "max_years_required": {"type": ["number", "null"], "description": "Postings asking more than this are a stretch."},
+            "max_years_required": {"type": ["number", "null"], "description": "Postings asking more than this are a stretch. The morning routine never fills its target with a posting over this plus stretch_years."},
             "stretch_years": {"type": ["number", "null"], "description": "Extra years tolerated as a stretch before a posting is skipped."},
             "min_years_required": {"type": ["number", "null"], "description": "Postings asking fewer are too junior (optional)."}
           }
@@ -203,7 +203,7 @@
           "properties": {
             "currency": {"type": "string", "default": "USD"},
             "period": {"enum": ["year", "hour", "day", "month"], "default": "year"},
-            "base_min": {"type": ["number", "null"], "description": "Walk-away floor."},
+            "base_min": {"type": ["number", "null"], "description": "Walk-away floor. The morning routine never fills its target with a posting whose top pay is below it."},
             "base_target": {"type": ["number", "null"]},
             "variable_ok": {"type": "boolean"},
             "notes": {"type": "string"},
@@ -431,6 +431,9 @@
           "type": "object", "additionalProperties": false,
           "properties": {
             "applications_per_day": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Submitted applications to aim for each run. Above 10 the routine works in batches of 10 and skips account-only sites."},
+            "keep_going_until_target": {"type": "boolean", "description": "true: the run does not stop short of applications_per_day while an eligible posting is left, and widens its search sources before it stops. Default false."},
+            "commission_only": {"enum": ["filters", "w2_only", "never"], "description": "Jobs that pay commission only. filters (default): evaluation.hard_filters decide. w2_only: allowed when the job is W-2, never on a 1099. never: always excluded."},
+            "approved_terms_platforms": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^(?!([Aa][Ll][Ll]|[Aa][Nn][Yy]|[Ee][Vv][Ee][Rr][Yy])\\b)[A-Za-z0-9]"}, "description": "Application platforms, by name, whose own terms the user has read and approved, arbitration clause included. The routine may accept them only on that platform and only with submit_clean_applications. Default empty: any arbitration agreement stops the form."},
             "emails_per_day": {"type": "integer", "minimum": 0, "maximum": 50},
             "linkedin_profile_visits": {"type": "integer", "minimum": 0, "maximum": 20},
             "linkedin_invites_per_run": {"type": "integer", "minimum": 0, "maximum": 25, "description": "Most connection requests a run. Roles it leaves out wait in `jsa to-send`. Default 20."},

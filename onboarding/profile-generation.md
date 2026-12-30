@@ -36,6 +36,7 @@ The profile is YAML at `{{JSA_HOME}}/users/<id>/profile.yaml`. The schema is `{{
 | Prefill / email / browser permissions | `permissions.*`. Keep all six locked approvals. |
 | Scheduled runs, notifications, integrations | `automation.*` |
 | What the morning routine may do on its own | `permissions.standing_approvals`; limits and sender in `automation.morning_routine` |
+| Keep going to the daily target; commission-only jobs; platforms whose terms they approve | `automation.morning_routine.keep_going_until_target`, `commission_only`, `approved_terms_platforms` |
 | Anything unknown | `gaps[]` (`blocking: true` only if the search can't run without it) |
 
 ## Rules (hard filters, caps, adjustments)

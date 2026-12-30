@@ -188,7 +188,8 @@ def cmd_discover(args):
                                            "errors": errors})
     summary = [{"rule_score": r["evaluation"]["rule_score"], "verdict": r["evaluation"]["verdict"],
                 "company": r["job"]["company"], "title": r["job"]["title"], "location": r["job"].get("location"),
-                "url": r["job"].get("url"), "unknowns": r["evaluation"]["unknowns"]} for r in results[: args.limit]]
+                "url": r["job"].get("url"), "unknowns": r["evaluation"]["unknowns"],
+                "over_limits": r["evaluation"]["over_limits"]} for r in results[: args.limit]]
     _out({"postings_seen": seen, "candidates": len(results), "duplicates_skipped": dupes, "added_to_tracker": added,
           "errors": errors, "top": summary})
 

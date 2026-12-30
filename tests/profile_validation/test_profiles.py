@@ -63,6 +63,24 @@ def test_morning_routine_options_are_checked():
         assert P.validate(_routine(**bad)), bad
 
 
+def test_target_and_fit_options_are_checked_and_summarized():
+    prof = _routine(keep_going_until_target=True, commission_only="w2_only", approved_terms_platforms=["ExampleHire"])
+    prof["evaluation"]["hard_filters"] = []
+    assert P.validate(prof) == []
+    text = P.summary_markdown(prof)
+    assert "Keeps going, searching wider" in text and "Commission-only roles: only when the job is W-2" in text
+    assert "when it submits on: ExampleHire" in text
+    prof["evaluation"]["hard_filters"] = [
+        {"field": "description", "op": "contains_any", "value": ["night shift", "commission only"]}]
+    assert any("w2_only would do nothing" in e for e in P.validate(prof))
+    plain = P.summary_markdown(_routine(sender_email="a@example.com"))
+    assert "Keeps going" not in plain and "Commission-only" not in plain and "arbitration" not in plain
+    for bad in ({"keep_going_until_target": "yes"}, {"commission_only": "1099"}, {"approved_terms_platforms": "ExampleHire"},
+                {"approved_terms_platforms": ["all"]}, {"approved_terms_platforms": ["Any platform"]},
+                {"approved_terms_platforms": [""]}):
+        assert P.validate(_routine(**bad)), bad
+
+
 def test_summary_shows_the_morning_routine_options():
     text = P.summary_markdown(_routine(sender_email="a@example.com"))
     assert "10 applications a day; 35 emails a day, stopping at 10% bounces; 10 LinkedIn profile visits and 20" in text
