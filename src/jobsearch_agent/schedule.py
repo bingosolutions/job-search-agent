@@ -278,9 +278,10 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
    Never stop short of {n} while an eligible posting is left: not at a batch boundary, a time-box or a good enough
    count. Eligible means `evaluate` neither excludes it nor lists over_limits, it was not prepared before, and it needs no
    account sign-in. Count only roles {counted}; in a paused run count those filled up
-   to Submit. Replace a role that ends needs-user, failed or skipped with the next eligible one. When the list runs low, widen the search in this order, each once a run, and
+   to Submit. Replace a role that ends needs-user, failed or skipped with the next eligible one: after step 8,
+   while fewer than {n} count, come back here and take the next roles through steps 6 to 8. When the list runs low, widen the search in this order, each once a run, and
    work through what one adds before the next:
-   a. every row of `{jsa} discover --limit 1000`, weak ones included, as stretch;
+   a. tracker rows still new, then every row of `{jsa} discover --limit 1000`, weak ones included, as stretch;
    b. the careers page or ATS board of every company in the target list, the competitor groups and `search.sources`;
    c. web searches of public ATS boards for each target title and each of `search.queries`, in every profile location,
       posted in the last {prof["search"].get("recency_days") or 7} days;
@@ -343,7 +344,10 @@ def morning_routine(prof: dict, jsa: str, root: str, data: str, dry_run: bool = 
    scheduled runs): list new competitors under "Proposed profile changes" in the report instead.
 4. Filter: normalize each posting to JSON ({root}/schemas/job.schema.json), save it under
    {jobs_dir}/, and run `{jsa} evaluate --job-file <file>`. Keep recommend and strong verdicts; the
-   engine already applies the dealbreakers, location and pay floor.
+   engine already applies the dealbreakers and scores location, pay and years. Drop any posting with over_limits
+   (pay floor, years asked), whatever its verdict, once you have checked the figure in the posting: the engine reads
+   the first dollar amount it finds. When the JSON has it wrong, correct pay_min, pay_max, pay_period or
+   years_required and evaluate it again.
 {pick}{wider}
    Add each one with `{jsa} track add --job-file <file>`; it returns the tracker id (an existing row if already there).
 {outreach.referral_search(jsa, visits, name)} {referral}

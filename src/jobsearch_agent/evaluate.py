@@ -178,7 +178,7 @@ def c_location(job, prof):
 def _annual(v, period):
     if v is None:
         return None
-    mult = {"hour": 2080, "day": 260, "month": 12}.get((period or "year"), 1)
+    mult = {"hour": 2080, "day": 260, "week": 52, "month": 12}.get((period or "year"), 1)
     return v * mult
 
 
@@ -335,16 +335,21 @@ def needs_video(job: dict) -> bool:
 
 
 # Phrases that say the job pays nothing but commission.
-COMMISSION_ONLY = re.compile(r"(?<!not )(?<!not a )(?<!never )(?<!no )"
-                             r"\b(100% commission|(commission|commissions)[- ]only|(straight|fully|purely) commission)", re.I)
+_COMMISSION_ONLY = re.compile(r"\b(100 ?(%|percent) commission|commissions?([- ]based)?[- ]only"
+                              r"|(straight|fully|purely)[- ]commission)", re.I)
+_NEGATED = re.compile(r"(\b(not|no|non|never|without|rather than|instead of)|n['’]t)[ -]+((a|an|on|strictly) )?$", re.I)
 _NOT_1099 = re.compile(r"\b(not|no|never)( an?)? (1099|independent contractor)", re.I)
+
+
+def says_commission_only(text: str) -> bool:
+    return any(not _NEGATED.search(text[max(0, m.start() - 30):m.start()]) for m in _COMMISSION_ONLY.finditer(text))
 
 
 def commission_only(job: dict) -> bool:
     """True when the job pays commission only: the commission_only field, else the description."""
     if job.get("commission_only") is not None:
         return bool(job["commission_only"])
-    return bool(COMMISSION_ONLY.search(job.get("description") or ""))
+    return says_commission_only(job.get("description") or "")
 
 
 def worker_type(job: dict) -> str | None:

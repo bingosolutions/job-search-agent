@@ -239,13 +239,15 @@ def test_keep_going_until_target_widens_before_stopping(home):
     assert "Never stop short" not in off and "lists over_limits for (pay floor, years asked)" in off
     text = _render_with(uid, applications_per_day=30, keep_going_until_target=True)
     assert "Never stop short of 30 while an eligible posting is left" in text
-    order = [text.index(s) for s in ("a. every row of", "b. the careers page", "c. web searches of public ATS boards",
+    order = [text.index(s) for s in ("a. tracker rows still new, then every row of", "b. the careers page", "c. web searches of public ATS boards",
                                      "d. the same searches for other names", "e. the LinkedIn searches from step 3")]
     assert order == sorted(order)
     assert "Widening never loosens a rule, a profile limit or a LinkedIn limit" in text
     assert "Count only roles submitted (the run log" in text and "a short day is reported, never padded" in text
     assert "at most 10 profile visits and 20 connection requests a run" in text
     small = _render_with(uid, applications_per_day=5, keep_going_until_target=True)
+    assert "while fewer than 5 count, come back here and take the next roles through steps 6 to 8" in small
+    assert "Drop any posting with over_limits (pay floor, years asked), whatever its verdict" in off
     assert "Never stop short of 5" in small and "when it is under 5, what stopped the run" in small
     # A run that can't submit still has an end.
     dry = _render_with(uid, dry_run=True, applications_per_day=30, keep_going_until_target=True)
@@ -281,6 +283,11 @@ def _evaluate(prof, description="Entry level marketing.", **fields):
     ("filters", "Straight commission, 1099.", False, False),
     ("never", "This is a commission-only role on a W-2.", True, False),
     ("never", "Base salary plus commission. Not commission-only.", False, False),
+    ("never", "This isn't a commission-only role; base plus bonus.", False, False),
+    ("never", "A salary rather than commission-only pay.", False, False),
+    ("never", "No base, 100 percent commission.", True, False),
+    ("never", "Straight-commission pay.", True, False),
+    ("never", "Commission-based only.", True, False),
     ("w2_only", "100% commission, W-2 employee, not a 1099.", False, False),
     ("w2_only", "Commission only, independent contractor.", True, False),
     ("w2_only", "Commission only, W2 or 1099.", False, True),
@@ -312,5 +319,6 @@ def test_over_limits_lists_the_pay_floor_and_years_cap(home):
     prof["objectives"]["compensation"] = {"base_min": 40000, "period": "year"}
     assert _evaluate(prof)["over_limits"] == []  # nothing stated, nothing held against it
     assert _evaluate(prof, years_required=3, pay_max=40000, pay_period="year")["over_limits"] == []
+    assert _evaluate(prof, "Entry level marketing, $2,000 per week.")["over_limits"] == []
     past = _evaluate(prof, years_required=4, pay_max=39000, pay_period="year")
     assert past["verdict"] != "excluded" and len(past["over_limits"]) == 2

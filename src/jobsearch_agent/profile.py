@@ -9,7 +9,7 @@ import jsonschema
 import yaml
 
 from . import interviews, paths, quality
-from .evaluate import COMMISSION_ONLY
+from .evaluate import says_commission_only
 
 REQUIRED_APPROVALS = [
     "submit_application", "send_message", "contact_person",
@@ -90,7 +90,7 @@ def validate(profile: dict) -> list[str]:
     if au.get("morning_routine", {}).get("commission_only") == "w2_only":
         for rule in profile["evaluation"].get("hard_filters", []):
             values = rule.get("value") if isinstance(rule.get("value"), list) else [rule.get("value")]
-            if rule["op"] == "contains_any" and any(COMMISSION_ONLY.search(str(v)) for v in values):
+            if rule["op"] == "contains_any" and any(says_commission_only(str(v)) for v in values):
                 errors.append("evaluation/hard_filters: a filter drops every commission-only posting, so "
                               "commission_only: w2_only would do nothing; remove those phrases or the option")
     if au.get("morning_routine", {}).get("interview_booking") == "auto":
